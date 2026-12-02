@@ -328,6 +328,9 @@
     .hs-w { border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: #fff; font: inherit; font-size: 0.7rem; font-weight: 700;
       border-radius: 10px; padding: 0 6px; min-height: 36px; white-space: nowrap; cursor: pointer; }
     .hs-w.cash bdi { color: #6ee7b7; } .hs-w.laya bdi { color: #c4b5fd; } .hs-w.suica bdi { color: #93c5fd; }
+    /* LAYA switched off in Settings: everything LAYA is hidden (its balance stays saved); .laya-off is the wording without it */
+    body.no-laya .laya-only { display: none !important; }
+    body:not(.no-laya) .laya-off { display: none !important; }
     .hero-label { font-size: 0.85rem; color: #bfdbfe; margin-bottom: 6px; }
     .hero-main-amount { font-size: 2.2rem; font-weight: 800; }
     .hero-converted { display: flex; gap: 16px; margin-top: 8px; font-size: 1rem; font-weight: 600; color: #93c5fd; }
@@ -697,7 +700,7 @@
           <div class="hs-tot"><b id="hs-main">¥0</b><small id="hs-conv"></small></div>
           <div class="hs-ws">
             <button type="button" class="hs-w cash" onclick="promptCashLoad()" tabindex="-1">💵 <bdi id="hs-cash">¥0</bdi></button>
-            <button type="button" class="hs-w laya" onclick="promptLayaLoad()" tabindex="-1">💳 <bdi id="hs-laya">¥0</bdi></button>
+            <button type="button" class="hs-w laya laya-only" onclick="promptLayaLoad()" tabindex="-1">💳 <bdi id="hs-laya">¥0</bdi></button>
             <button type="button" class="hs-w suica" id="hs-suica-btn" onclick="slimSuica()" tabindex="-1">🐧 <bdi id="hs-suica">¥0</bdi></button>
           </div>
         </div>
@@ -718,7 +721,7 @@
             <strong id="ui-cash-balance" style="color: #34d399;">¥0</strong>
           </div>
 
-          <div class="wallet-chip" onclick="promptLayaLoad()" style="border: 1px solid rgba(167, 139, 250, 0.5); background: rgba(167, 139, 250, 0.15);">
+          <div class="wallet-chip laya-only" id="wallet-laya-chip" onclick="promptLayaLoad()" style="border: 1px solid rgba(167, 139, 250, 0.5); background: rgba(167, 139, 250, 0.15);">
             <span>💳 LAYA</span>
             <strong id="ui-laya-balance" style="color: #c4b5fd;">¥0</strong>
           </div>
@@ -728,7 +731,7 @@
             <strong id="ui-suica-balance" style="color: #60a5fa;">¥0</strong>
           </div>
         </div>
-        <div class="wallets-hint">לחצו על יתרה כדי להוסיף כסף (משיכת מזומן, טעינת LAYA או טעינת כרטיס הנסיעות) או כדי לעדכן אותה ידנית ✏️</div>
+        <div class="wallets-hint">לחצו על יתרה כדי להוסיף כסף (משיכת מזומן<span class="laya-only">, טעינת LAYA</span> או טעינת כרטיס הנסיעות) או כדי לעדכן אותה ידנית ✏️</div>
 
         <!-- Suica Load Panel -->
         <div id="suica-load-panel" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.3);">
@@ -790,11 +793,11 @@
           <div class="chip-btn refund-chip" data-val="זיכוי" onclick="selectChip('cat-grid', this)">↩️<br>זיכוי</div>
         </div>
 
-        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">אמצעי תשלום:<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מזומן, LAYA ו-Suica מורידים מהיתרה שלהם בארנק. אשראי לא משנה יתרות ומוסיף את עמלת ההמרה שהגדרת. LAYA כבר כוללת עמלה, ולכן נספרת בלי תוספת. העלות בשקלים ובדולרים מוצגת מעל, לפי השערים בהגדרות." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">אמצעי תשלום:<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מזומן, LAYA ו-Suica מורידים מהיתרה שלהם בארנק. אשראי לא משנה יתרות ומוסיף את עמלת ההמרה שהגדרת. LAYA כבר כוללת עמלה, ולכן נספרת בלי תוספת. העלות בשקלים ובדולרים מוצגת מעל, לפי השערים בהגדרות." data-tip-nolaya="מזומן ו-Suica מורידים מהיתרה שלהם בארנק. אשראי לא משנה יתרות ומוסיף את עמלת ההמרה שהגדרת. העלות בשקלים ובדולרים מוצגת מעל, לפי השערים בהגדרות." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
         <div class="grid-4" id="pay-grid">
           <div class="chip-btn selected" data-val="מזומן" onclick="pickPay(this)">💵<br>מזומן</div>
           <div class="chip-btn" data-val="אשראי" onclick="pickPay(this)">💳<br>אשראי</div>
-          <div class="chip-btn" data-val="LAYA" onclick="pickPay(this)">💳<br>LAYA</div>
+          <div class="chip-btn" data-val="LAYA" id="pay-laya-chip" onclick="pickPay(this)">💳<br>LAYA</div>
           <div class="chip-btn" data-val="Suica" id="pay-card-chip" onclick="pickPay(this)">🐧<br>Suica</div>
           <div class="chip-btn" data-val="ביט" id="pay-bit-chip" onclick="pickPay(this)" style="display:none">📱<br>ביט</div>
         </div>
@@ -807,7 +810,7 @@
 
       <!-- Recent Expenses List -->
       <div class="card">
-        <div class="card-title"><span>📋 הוצאות אחרונות<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="לחיצה על 🗑️ מוחקת הוצאה (תתבקש לאשר קודם). אם שולמה במזומן, ב-LAYA או ב-Suica הסכום חוזר ליתרה, והוצאת מלון חוזרת לסטטוס &quot;ממתין&quot;." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+        <div class="card-title"><span>📋 הוצאות אחרונות<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="לחיצה על 🗑️ מוחקת הוצאה (תתבקש לאשר קודם). אם שולמה במזומן, ב-LAYA או ב-Suica הסכום חוזר ליתרה, והוצאת מלון חוזרת לסטטוס &quot;ממתין&quot;." data-tip-nolaya="לחיצה על 🗑️ מוחקת הוצאה (תתבקש לאשר קודם). אם שולמה במזומן או ב-Suica הסכום חוזר ליתרה, והוצאת מלון חוזרת לסטטוס &quot;ממתין&quot;." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
         <div class="exp-search">
           <input type="search" id="exp-search" class="text-input" value="" placeholder="🔍 חיפוש: תיאור, קטגוריה, תשלום, סכום או תאריך" autocomplete="off" enterkeyhint="search" oninput="renderExpenses()">
           <button type="button" id="exp-search-clear" class="exp-search-clear" aria-label="נקה חיפוש" onclick="clearExpenseSearch()" hidden>✕</button>
@@ -982,9 +985,9 @@
         <div class="card-title">⚙️ הגדרות מטבע</div>
         <div id="settings-msg" class="message-box"></div>
 
-        <div style="font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">מטבע טיול נוכחי:<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מטבע הטיול הנוכחי. הוצאות שכבר נרשמו נשארות במטבע שבו נרשמו, ולכל מטבע יש יתרת מזומן, LAYA ו-Suica נפרדת." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
+        <div style="font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">מטבע טיול נוכחי:<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מטבע הטיול הנוכחי. הוצאות שכבר נרשמו נשארות במטבע שבו נרשמו, ולכל מטבע יש יתרת מזומן, LAYA ו-Suica נפרדת." data-tip-nolaya="מטבע הטיול הנוכחי. הוצאות שכבר נרשמו נשארות במטבע שבו נרשמו, ולכל מטבע יש יתרת מזומן ו-Suica נפרדת." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
         <select id="setting-currency" class="select-input" onchange="changeCurrency(this.value)"></select>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">כל הוצאה נשמרת במטבע שבו נרשמה. החלפת מטבע לא משנה הוצאות קודמות, ולכל מטבע יש יתרת מזומן, LAYA ו-Suica נפרדת.</p>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">כל הוצאה נשמרת במטבע שבו נרשמה. החלפת מטבע לא משנה הוצאות קודמות, ולכל מטבע יש יתרת מזומן<span class="laya-only">, LAYA</span> ו-Suica נפרדת.</p>
         <div id="rates-section">
         <p style="font-size:0.75rem; color:var(--accent-amber); margin-bottom:8px;">השערים ההתחלתיים משוערים בלבד – עדכן את השער לפני השימוש. בולגריה, קרואטיה ומונטנגרו משתמשות באירו; אקוודור ואל סלבדור בדולר.</p>
 
@@ -997,10 +1000,10 @@
           <input type="number" id="setting-rate-usd" class="text-input" step="any" inputmode="decimal" onchange="updateRates()">
         </div>
         <div class="setting-row">
-          <span>עמלת המרה באשראי (%):<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="אחוז עמלת ההמרה של כרטיס האשראי (בדרך כלל 1% עד 3%). נוסף רק לתשלום באשראי, לא למזומן, Suica או LAYA (LAYA כבר כוללת עמלה)." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
+          <span>עמלת המרה באשראי (%):<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="אחוז עמלת ההמרה של כרטיס האשראי (בדרך כלל 1% עד 3%). נוסף רק לתשלום באשראי, לא למזומן, Suica או LAYA (LAYA כבר כוללת עמלה)." data-tip-nolaya="אחוז עמלת ההמרה של כרטיס האשראי (בדרך כלל 1% עד 3%). נוסף רק לתשלום באשראי, לא למזומן או Suica." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
           <input type="number" id="setting-fee" class="text-input" step="0.1" inputmode="decimal" onchange="updateFee()">
         </div>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">העמלה מחושבת רק על תשלומים באשראי. LAYA כבר כוללת עמלה, ולכן נספרת בלי תוספת.</p>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">העמלה מחושבת רק על תשלומים באשראי.<span class="laya-only"> LAYA כבר כוללת עמלה, ולכן נספרת בלי תוספת.</span></p>
 
         <div class="setting-row" style="margin-top:14px;">
           <span>עדכון שערים אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כשיש אינטרנט האפליקציה מורידה את שערי היום של כל המטבעות, בערך פעם ביום. שער שהזנת ידנית לא נדרס. בלי אינטרנט נשארים השערים האחרונים ששמורים בטלפון." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
@@ -1019,6 +1022,10 @@
         <div class="card-title"><span>💳 אמצעי תשלום אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="בהוספת הוצאה, אמצעי התשלום נבחר לבד לפי שווי ההוצאה בשקלים (לפני עמלת אשראי, בכל מטבע). אם לחצת בעצמך על אמצעי תשלום, הבחירה שלך נשארת עד השמירה." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
         <div id="payauto-msg" class="message-box"></div>
         <div class="setting-row">
+          <span>💳 יש לנו כרטיס LAYA<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כבוי: LAYA לא מופיע בשום מקום (לא כאמצעי תשלום, לא כיתרה ולא במשיכת מזומן). הוצאות קיימות ששולמו ב-LAYA נשארות כמו שהן ונספרות בכל הסכומים, והיתרה נשמרת וחוזרת כשמדליקים שוב." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
+          <label class="switch"><input type="checkbox" id="setting-laya" role="switch" aria-label="יש לנו כרטיס LAYA" onchange="setLaya(this.checked)"><span class="track"></span></label>
+        </div>
+        <div class="setting-row">
           <span>בחירה אוטומטית לפי סכום</span>
           <label class="switch"><input type="checkbox" id="setting-payauto-on" role="switch" aria-label="בחירה אוטומטית לפי סכום" onchange="updatePayAuto()"><span class="track"></span></label>
         </div>
@@ -1026,7 +1033,7 @@
           <span>💵 מזומן עד (₪):</span>
           <input type="number" id="setting-payauto-cash" class="text-input" step="any" min="0" inputmode="decimal" onchange="updatePayAuto()">
         </div>
-        <div class="setting-row">
+        <div class="setting-row laya-only" id="payauto-laya-row">
           <span>💳 LAYA עד (₪):</span>
           <input type="number" id="setting-payauto-laya" class="text-input" step="any" min="0" inputmode="decimal" onchange="updatePayAuto()">
         </div>
@@ -1053,11 +1060,11 @@
       </div>
 
       <div class="card">
-        <div class="card-title"><span>✏️ עדכון יתרות<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מתקן את היתרה באפליקציה לסכום האמיתי: מה שיש בכרטיס Suica, במזומן בארנק או ב-LAYA. מקלידים את היתרה בפועל (גם 0). הוצאות קיימות לא משתנות. לפני העדכון נשמר עותק לשחזור." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+        <div class="card-title"><span>✏️ עדכון יתרות<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מתקן את היתרה באפליקציה לסכום האמיתי: מה שיש בכרטיס Suica, במזומן בארנק או ב-LAYA. מקלידים את היתרה בפועל (גם 0). הוצאות קיימות לא משתנות. לפני העדכון נשמר עותק לשחזור." data-tip-nolaya="מתקן את היתרה באפליקציה לסכום האמיתי: מה שיש בכרטיס Suica או במזומן בארנק. מקלידים את היתרה בפועל (גם 0). הוצאות קיימות לא משתנות. לפני העדכון נשמר עותק לשחזור." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
         <p id="reset-wallets-note" style="font-size:0.8rem; margin-bottom:10px; color:var(--text-muted);"></p>
         <button class="primary-btn btn-secondary" style="margin-bottom:10px;" id="reset-suica-btn" onclick="setWalletBalance('suica')">🐧 עדכן יתרת Suica</button>
         <button class="primary-btn btn-secondary" style="margin-bottom:10px;" onclick="setWalletBalance('cash')">💵 עדכן יתרת מזומן</button>
-        <button class="primary-btn btn-secondary" onclick="setWalletBalance('laya')">💳 עדכן יתרת LAYA</button>
+        <button class="primary-btn btn-secondary laya-only" id="reset-laya-btn" onclick="setWalletBalance('laya')">💳 עדכן יתרת LAYA</button>
       </div>
 
       <div class="card">
@@ -1080,7 +1087,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 64 · 22/11/2026 · d7e303</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 65 · 02/12/2026 · c691a9</span></div>
     </div>
 
   </div>
@@ -1286,7 +1293,8 @@
     const TIPS = {
       hotelDate: "היום שבו המלון חויב. ברירת המחדל היא היום. ההוצאה תירשם בתאריך הזה ותופיע ביום הזה בדשבורד.",
       hotelAmt: "הסכום שחויב בפועל. הוא יכול להיות שונה מההזמנה המקורית, למשל בגלל מסים או שער חליפין.",
-      hotelPay: "אשראי מוסיף עמלת המרה. LAYA כבר כוללת עמלה ולכן נספרת בלי תוספת. מזומן ו-LAYA יורדים מהיתרה שלהם במטבע של המלון."
+      hotelPay: "אשראי מוסיף עמלת המרה. LAYA כבר כוללת עמלה ולכן נספרת בלי תוספת. מזומן ו-LAYA יורדים מהיתרה שלהם במטבע של המלון.",
+      hotelPayNoLaya: "אשראי מוסיף עמלת המרה. מזומן יורד מהיתרה שלו במטבע של המלון."
     };
     function tipHtml(text) {
       const e = escapeHtml(text);
@@ -1358,7 +1366,8 @@
         version: 4,
         settings: { currency: 'JPY', fee: 1.0, rates: clone(DEFAULT_RATES), people: DEFAULT_PEOPLE.slice(),
                     autoRates: true, ratesUpdated: null, ratesDate: null, ratesSource: null, lastBackup: null,
-                    tripName: '', tripNameAuto: true, tripYear: null, payAuto: { ...PAY_AUTO_DEFAULT } },
+                    tripName: '', tripNameAuto: true, tripYear: null, payAuto: { ...PAY_AUTO_DEFAULT },
+                    laya: false },   // a brand-new install has no LAYA card until it is switched on in Settings
         balances: { JPY: { cash: 0, suica: 0, laya: 0 } },
         expenses: [],
         splits: [],
@@ -1420,6 +1429,7 @@
           tripNameAuto: s.tripNameAuto !== false,
           tripYear: Number.isInteger(s.tripYear) && s.tripYear >= 2000 && s.tripYear <= 2100 ? s.tripYear : null,
           payAuto: normPayAuto(s.payAuto),
+          laya: s.laya !== false,             // "יש לנו כרטיס LAYA": stored data from before the switch (no key) keeps LAYA on
           cashSource: s.cashSource === 'bank' ? 'bank' : 'laya',
           attrMoveAsked: !!s.attrMoveAsked,   // where cash withdrawals come from (remembered)
           solo: !!s.solo,                     // traveling alone: no settlements, no shared expenses
@@ -1743,6 +1753,46 @@
     }
     const refundNoteFor = (payment, refund) => WALLET_KEY[payment] ? (refund ? ` הסכום ירד מיתרת ${WALLET_NAME[WALLET_KEY[payment]]}.` : ` הסכום יוחזר ליתרת ${WALLET_NAME[WALLET_KEY[payment]]}.`) : '';
 
+    // "💳 יש לנו כרטיס LAYA" (Settings). Off: LAYA is hidden everywhere and never chosen for a new payment, like Suica outside Japan.
+    // Nothing is deleted: the LAYA balance stays saved and old LAYA expenses keep their payment and count in every total.
+    function layaOn() { return !(appData && appData.settings && appData.settings.laya === false); }
+    function applyLayaUi() {
+      const on = layaOn();
+      document.body.classList.toggle('no-laya', !on);
+      const box = document.getElementById('setting-laya');
+      if (box) box.checked = on;
+      document.querySelectorAll('[data-tip-nolaya]').forEach(el => {
+        if (el.dataset.tipLaya === undefined) el.dataset.tipLaya = el.dataset.tip || '';
+        el.dataset.tip = on ? el.dataset.tipLaya : el.dataset.tipNolaya;
+      });
+      const ss = document.getElementById('suica-source');   // where a Suica load comes from
+      if (ss && [...ss.options].some(o => o.value === 'laya') !== on) {
+        ss.innerHTML = (on ? '<option value="laya">💳 יתרת LAYA</option>' : '') + '<option value="cash">💵 מזומן</option>';
+      }
+    }
+    function setLaya(on) {
+      on = !!on;
+      const box = document.getElementById('setting-laya');
+      if (on === layaOn()) { if (box) box.checked = on; return; }
+      const done = () => {
+        appData.settings.laya = on;
+        saveData();
+        try { autoPay(); } catch (_) {}
+        const bal = Object.entries(appData.balances).filter(([, w]) => w && Math.abs(w.laya || 0) >= 1e-9).map(([c, w]) => money(w.laya, c)).join(' · ');
+        showMsg('payauto-msg', on ? '💳 LAYA מופעל' + (bal ? ` · יתרה ${bal}` : '') : '💳 LAYA כבוי: תשלום אוטומטי במזומן או באשראי');
+      };
+      if (!on) {
+        const bals = Object.entries(appData.balances).filter(([, w]) => w && Math.abs(w.laya || 0) >= 1e-9).map(([c, w]) => money(w.laya, c));
+        if (bals.length) {
+          if (box) box.checked = true;   // stays on until confirmed
+          confirmDialog({ title: '💳 לכבות את LAYA?', okLabel: 'כבה LAYA', onOk: done,
+            text: `ביתרת LAYA יש ${bals.join(' · ')}. היתרה נשארת שמורה ולא נמחקת, ותחזור כשתדליקו את LAYA שוב. הוצאות ששולמו ב-LAYA נשארות כמו שהן ונספרות בסכומים.` });
+          return;
+        }
+      }
+      done();
+    }
+
     // Set a wallet to its real balance (what's actually on the card / in the wallet)
     function setWalletBalance(key) {
       const code = curCode(), w = wallet(code);
@@ -1784,6 +1834,7 @@
       document.getElementById('ui-cash-balance').innerText = money(w.cash, code);
       document.getElementById('ui-laya-balance').innerText = money(w.laya, code);
       document.getElementById('ui-suica-balance').innerText = money(w.suica, code);
+      applyLayaUi();
       document.getElementById('ui-card-label').innerText = cardLabel(code);
       // Suica exists only in Japan: for every other currency it is hidden everywhere
       const suicaOn = code === 'JPY';
@@ -1791,7 +1842,7 @@
       document.getElementById('reset-suica-btn').style.display = suicaOn ? '' : 'none';
       if (!suicaOn) document.getElementById('suica-load-panel').style.display = 'none';
       const rn = document.getElementById('reset-wallets-note');
-      if (rn) rn.textContent = `יתרות במטבע הנוכחי (${code}):` + (suicaOn ? ` Suica ${money(w.suica, code)} ·` : '') + ` מזומן ${money(w.cash, code)} · LAYA ${money(w.laya, code)}`;
+      if (rn) rn.textContent = `יתרות במטבע הנוכחי (${code}):` + (suicaOn ? ` Suica ${money(w.suica, code)} ·` : '') + ` מזומן ${money(w.cash, code)}` + (layaOn() ? ` · LAYA ${money(w.laya, code)}` : '');
       document.getElementById('ui-card-load-title').innerText = 'טעינת Suica';
       document.getElementById('pay-card-chip').innerHTML = '🐧<br>Suica';
       renderExpCurrency();
@@ -1822,12 +1873,12 @@
       const suicaOn = code === 'JPY' && !other;
       const grid = document.getElementById('pay-grid');
       const refund = refundPicked();       // a refund: cash or credit only
-      grid.querySelectorAll('.chip-btn').forEach(b => { b.style.display = (other && b.dataset.val !== 'אשראי') || (refund && !REFUND_PAYS.includes(b.dataset.val)) ? 'none' : ''; });
+      grid.querySelectorAll('.chip-btn').forEach(b => { b.style.display = (other && b.dataset.val !== 'אשראי') || (refund && !REFUND_PAYS.includes(b.dataset.val)) || (b.dataset.val === 'LAYA' && !layaOn()) ? 'none' : ''; });
       const payChip = document.getElementById('pay-card-chip');
       payChip.style.display = suicaOn && !refund ? '' : 'none';
       const bitChip = document.getElementById('pay-bit-chip');
       if (bitChip) bitChip.style.display = 'none';
-      const nPay = other ? 1 : refund ? 2 : 3 + (suicaOn ? 1 : 0);
+      const nPay = other ? 1 : refund ? 2 : (layaOn() ? 3 : 2) + (suicaOn ? 1 : 0);
       grid.style.gridTemplateColumns = other ? '1fr' : nPay === 4 ? '' : `repeat(${nPay}, 1fr)`;
       const hiddenSel = grid.querySelector('.chip-btn.selected');
       if (!hiddenSel || hiddenSel.style.display === 'none') {
@@ -1879,7 +1930,7 @@
     function autoPayMethod(ilsValue) {
       const pa = appData.settings.payAuto;
       if (!(ilsValue > pa.cashMax)) return 'מזומן';
-      return ilsValue < pa.layaMax ? 'LAYA' : 'אשראי';
+      return layaOn() && ilsValue < pa.layaMax ? 'LAYA' : 'אשראי';   // LAYA switched off: two tiers, cash then credit
     }
     function autoPay() {
       const pa = appData.settings.payAuto || (appData.settings.payAuto = normPayAuto());
@@ -1903,7 +1954,7 @@
       if (!el) return;
       if (!info) { el.style.display = 'none'; el.innerHTML = ''; return; }
       const pa = appData.settings.payAuto;
-      const why = info.method === 'LAYA' ? `בין ${fmtShekel(pa.cashMax)} ל-${fmtShekel(pa.layaMax)}` : `מ-${fmtShekel(pa.layaMax)} ומעלה`;
+      const why = info.method === 'LAYA' ? `בין ${fmtShekel(pa.cashMax)} ל-${fmtShekel(pa.layaMax)}` : layaOn() ? `מ-${fmtShekel(pa.layaMax)} ומעלה` : `מעל ${fmtShekel(pa.cashMax)}`;
       el.innerHTML = `💳 נבחר ${escapeHtml(info.method)} אוטומטית: ${escapeHtml(ilsStr(info.ils, 0))} (${escapeHtml(why)})`;
       el.style.display = 'block';
     }
@@ -1917,7 +1968,7 @@
       if (document.activeElement !== l) l.value = pa.layaMax;
       c.disabled = l.disabled = !pa.on;
       // colored tiers bar: widths in proportion, with some room left for the credit part
-      const C = pa.cashMax, L = pa.layaMax, top = Math.max(L * 1.4, L + 100, 1);
+      const C = pa.cashMax, L = layaOn() ? pa.layaMax : pa.cashMax, top = Math.max(L * 1.4, L + 100, 1);
       const bar = document.getElementById('tier-bar');
       bar.classList.toggle('off', !pa.on);
       const tc = document.getElementById('tier-cash'), tl = document.getElementById('tier-laya'), tk = document.getElementById('tier-card');
@@ -1930,7 +1981,9 @@
       s1.textContent = fmtShekel(C); s1.style.left = (wC / tot * 100) + '%';
       s2.textContent = fmtShekel(L); s2.style.left = ((wC + wL) / tot * 100) + '%';
       s1.style.display = L > C ? '' : 'none';
-      document.getElementById('payauto-summary').textContent = pa.on
+      document.getElementById('payauto-summary').textContent = pa.on && !layaOn()
+        ? `💵 מזומן עד ${fmtShekel(pa.cashMax)} · מעל זה אשראי`
+        : pa.on
         ? `עד ${fmtShekel(pa.cashMax)}: מזומן · ${pa.layaMax > pa.cashMax ? `מעל ${fmtShekel(pa.cashMax)} ועד ${fmtShekel(pa.layaMax)}: LAYA · ` : ''}מ-${fmtShekel(pa.layaMax)} ומעלה: אשראי`
         : 'כבוי: ברירת המחדל תמיד מזומן.';
     }
@@ -1938,7 +1991,9 @@
       const pa = appData.settings.payAuto;
       const on = document.getElementById('setting-payauto-on').checked;
       const cash = parseFloat(document.getElementById('setting-payauto-cash').value);
-      const laya = parseFloat(document.getElementById('setting-payauto-laya').value);
+      let laya = parseFloat(document.getElementById('setting-payauto-laya').value);
+      // LAYA switched off: its threshold is hidden and kept, only pushed up so it never falls below the cash one
+      if (!layaOn()) laya = !isNaN(cash) && cash > pa.layaMax ? cash : pa.layaMax;
       if ((isNaN(cash) || isNaN(laya) || cash < 0 || laya < 0) && !on) { showMsg('payauto-msg', 'אנא הזן סכומים חיוביים', 'error'); renderPayAutoSettings(); return; }
       if (on && (isNaN(cash) || isNaN(laya) || cash < 0 || laya < 0)) { showMsg('payauto-msg', 'אנא הזן סכומים חיוביים', 'error'); renderPayAutoSettings(); return; }
       if (laya < cash) { showMsg('payauto-msg', 'הסכום של LAYA חייב להיות גדול או שווה לסכום של המזומן', 'error'); renderPayAutoSettings(); return; }
@@ -2059,6 +2114,7 @@
       // another currency than the trip's is paid by credit in the add form (its cash/LAYA/Suica wallets are not on screen)
       let payment = code !== curCode() ? 'אשראי' : selectedVal('pay-grid');
       if (category === REFUND_CAT && !REFUND_PAYS.includes(payment)) payment = 'מזומן';   // a refund: cash or credit only
+      if (payment === 'LAYA' && !layaOn()) payment = autoPayMethod(amount * rateOf(code).ils);   // LAYA switched off: never a new LAYA payment
       const note = document.getElementById('inp-note').value.trim() || category;
 
       const stored = refund ? -amount : amount;
@@ -2974,7 +3030,7 @@
         const draft = hotelDrafts[h.id] || {};
         const amtVal = draft.amount !== undefined ? draft.amount : (h.basePrice > 0 ? h.basePrice : '');
         const foreignCur = h.currency !== curCode();     // cash/LAYA wallets are per currency: a foreign-currency booking is paid by card
-        const payVal = foreignCur ? 'אשראי' : (draft.payment || 'אשראי');
+        const payVal = foreignCur || (draft.payment === 'LAYA' && !layaOn()) ? 'אשראי' : (draft.payment || 'אשראי');
         const dateVal = ISO_DATE.test(draft.date || '') ? draft.date : dateToIso(new Date());   // default: today
         return `
           <div class="hotel-card">
@@ -2999,9 +3055,9 @@
             <div class="hotel-footer">
               <span style="display:flex; align-items:center; gap:2px;"><select id="hotel-pay-${hid}" class="pay-select" data-id="${hid}" onchange="setHotelDraft(this.dataset.id, 'payment', this.value)">
                 <option value="אשראי" ${payVal === 'אשראי' ? 'selected' : ''}>💳 אשראי</option>
-                ${foreignCur ? '' : `<option value="LAYA" ${payVal === 'LAYA' ? 'selected' : ''}>💳 LAYA</option>
+                ${foreignCur ? '' : `${layaOn() ? `<option value="LAYA" ${payVal === 'LAYA' ? 'selected' : ''}>💳 LAYA</option>` : ''}
                 <option value="מזומן" ${payVal === 'מזומן' ? 'selected' : ''}>💵 מזומן</option>`}
-              </select>${tipHtml(TIPS.hotelPay)}</span>
+              </select>${tipHtml(layaOn() ? TIPS.hotelPay : TIPS.hotelPayNoLaya)}</span>
               <button class="primary-btn hotel-pay-btn" data-id="${hid}" onclick="payHotel(this.dataset.id)">אשר חיוב סופי</button>
             </div>
             <div class="hotel-remove"><button class="link-btn" data-id="${hid}" onclick="editHotel(this.dataset.id)" title="עריכת פרטי ההזמנה">✏️ ערוך</button><button class="link-btn" data-id="${hid}" onclick="removeHotel(this.dataset.id)" title="הסרה מהרשימה">🗑️ הסר ${h.kind === 'car' ? 'רכב' : 'מלון'}</button></div>
@@ -3179,15 +3235,16 @@
     // Cash withdrawal = a transfer between your own money, not an expense. Only ATM / bank fees are expenses.
     function promptCashLoad() {
       const code = curCode(), w = wallet(code), sym = escapeHtml(rateOf(code).symbol);
-      let src = appData.settings.cashSource === 'bank' ? 'bank' : 'laya';
+      const lay = layaOn();   // LAYA switched off: bank (and friend) only
+      let src = lay && appData.settings.cashSource !== 'bank' ? 'laya' : 'bank';
       const friends = splitCounterparts();
       let friend = friends.length === 1 ? friends[0] : '';
       let fdir = 'in';   // in = they gave us cash (we owe them) · out = we gave them cash (they owe us)
       const ov = openDialog(`
         <h3 data-el="ttl">💵 משיכת מזומן</h3>
         <div class="field-label" style="margin-top:0;">מאיפה המזומן?</div>
-        <div data-el="src" style="display:grid; grid-template-columns:${isSolo() ? '1fr 1fr' : '1fr 1fr 1fr'}; gap:6px; margin-bottom:10px;">
-          <button type="button" class="chip-btn" data-src="laya" style="padding:8px 4px;">💳 LAYA<small style="display:block; font-size:0.66rem; opacity:.8;">יתרה ${escapeHtml(money(w.laya, code))}</small></button>
+        <div data-el="src" style="display:grid; grid-template-columns:repeat(${(lay ? 1 : 0) + 1 + (isSolo() ? 0 : 1)}, 1fr); gap:6px; margin-bottom:10px;">
+          ${lay ? `<button type="button" class="chip-btn" data-src="laya" style="padding:8px 4px;">💳 LAYA<small style="display:block; font-size:0.66rem; opacity:.8;">יתרה ${escapeHtml(money(w.laya, code))}</small></button>` : ''}
           <button type="button" class="chip-btn" data-src="bank" style="padding:8px 4px;">🏦 בנק / אשראי</button>
           ${isSolo() ? '' : `<button type="button" class="chip-btn" data-src="friend" style="padding:8px 4px;">👫 מחבר<small style="display:block; font-size:0.66rem; opacity:.8;">נרשם בקיזוזים</small></button>`}
         </div>
@@ -3281,7 +3338,7 @@
         }
         if (src === 'laya') w.laya = Math.round((w.laya - val) * 1e6) / 1e6;
         w.cash = Math.round((w.cash + val) * 1e6) / 1e6;
-        appData.settings.cashSource = src;
+        if (lay) appData.settings.cashSource = src;   // with LAYA off the remembered source stays for when it is back
         const now = new Date().toISOString();
         if (atm > 0) {
           const pay = src === 'laya' ? 'LAYA' : 'אשראי';
@@ -3296,6 +3353,7 @@
     }
 
     function promptLayaLoad() {
+      if (!layaOn()) return;   // LAYA switched off in Settings
       const code = curCode();
       const ov = openDialog(`
         <h3>💳 טעינת LAYA</h3>
@@ -3336,7 +3394,7 @@
       if (isNaN(amount) || amount <= 0 || amount > 1e9) { msg.textContent = 'הזן סכום לטעינה'; msg.style.display = 'block'; amtEl.focus(); return; }
 
       const w = wallet();
-      const src = document.getElementById('suica-source').value === 'cash' ? 'cash' : 'laya';   // default: loaded from the LAYA balance
+      const src = !layaOn() || document.getElementById('suica-source').value === 'cash' ? 'cash' : 'laya';   // default: loaded from the LAYA balance
       if (w[src] >= amount) {
         w[src] = Math.round((w[src] - amount) * 1e6) / 1e6;
         w.suica = Math.round((w.suica + amount) * 1e6) / 1e6;
@@ -4162,10 +4220,10 @@
         <label class="field-label">תאריך התשלום<input type="date" class="text-input" data-el="date" style="direction:ltr;" value="${r.bookedOn || dateToIso(new Date())}" max="9999-12-31"></label>
         <label class="field-label">אמצעי תשלום<select class="select-input" data-el="pay">
           <option value="אשראי">💳 אשראי</option>
-          ${sameCur ? '<option value="LAYA">💳 LAYA</option><option value="מזומן">💵 מזומן</option>' : ''}
+          ${sameCur ? (layaOn() ? '<option value="LAYA">💳 LAYA</option>' : '') + '<option value="מזומן">💵 מזומן</option>' : ''}
           <option value="ביט">📱 ביט / העברה (למשל לזוג השני ששילם)</option>
         </select></label>
-        <p style="font-size:0.75rem;">${sameCur ? '' : `במטבע ${escapeHtml(r.currency)} אין מזומן או LAYA. `}📱 ביט / העברה: נרשם כהוצאה ששולמה, בלי לגעת במזומן, ב-LAYA או בחיובי האשראי.</p>
+        <p style="font-size:0.75rem;">${sameCur ? '' : `במטבע ${escapeHtml(r.currency)} אין מזומן${layaOn() ? ' או LAYA' : ''}. `}📱 ביט / העברה: נרשם כהוצאה ששולמה, בלי לגעת במזומן${layaOn() ? ', ב-LAYA' : ''} או בחיובי האשראי.</p>
         <div class="share-box" data-el="share" style="margin-top:12px;"></div>
         <div class="dialog-actions">
           <button class="primary-btn btn-secondary" data-act="cancel">ביטול</button>
@@ -4719,7 +4777,7 @@ Rules:
       if (!e) return;
       const d = new Date(e.date), iso = isNaN(d) ? dateToIso(new Date()) : dateToIso(d);
       const maxDay = iso > futureLimit() ? iso : futureLimit();   // prepaid bookings keep their travel day; others: up to the trip's end
-      const pays = ['אשראי', 'מזומן', 'LAYA'].concat(e.currency === 'JPY' || e.payment === 'Suica' ? ['Suica'] : []);
+      const pays = ['אשראי', 'מזומן'].concat(layaOn() ? ['LAYA'] : []).concat(e.currency === 'JPY' || e.payment === 'Suica' ? ['Suica'] : []);
       if (!pays.includes(e.payment)) pays.push(e.payment);
       // a refund (↩️ זיכוי) is shown as a positive amount with the category ↩️ זיכוי, and stays negative when saved.
       // An expense tied to a booking or a hotel can't become a refund.
@@ -4826,7 +4884,7 @@ Rules:
           <label class="field-label">יציאה<input type="date" class="text-input" data-el="out" style="direction:ltr;" value="${escapeHtml(h.checkOut || '')}"></label>
         </div>
         ${h.paid ? `<label class="field-label">סכום ששולם (${escapeHtml(rateOf(h.currency).symbol)} · ${escapeHtml(h.currency)}${h.payment ? ' · ' + escapeHtml(h.payment) : ''})<input type="number" class="text-input" data-el="final" inputmode="decimal" style="direction:ltr;" value="${escapeHtml(h.finalPrice != null ? h.finalPrice : '')}"></label>
-        <p style="font-size:0.75rem;">שינוי הסכום מעדכן גם את ההוצאה של המלון ואת היתרה (מזומן / LAYA).</p>` : `
+        <p style="font-size:0.75rem;">שינוי הסכום מעדכן גם את ההוצאה של המלון ואת היתרה (${layaOn() ? 'מזומן / LAYA' : 'מזומן'}).</p>` : `
         <div class="dlg-row">
           <label class="field-label">מחיר ההזמנה<input type="number" class="text-input" data-el="price" inputmode="decimal" style="direction:ltr;" value="${h.basePrice > 0 ? escapeHtml(h.basePrice) : ''}" placeholder="לא ידוע"></label>
           <label class="field-label">מטבע<select class="select-input" data-el="cur">${currencyOptionsHtml()}</select></label>
@@ -5090,8 +5148,8 @@ Rules:
     function snapInfo(json) {
       try {
         const d = JSON.parse(json), cur = d.settings && DEFAULT_RATES[d.settings.currency] ? d.settings.currency : 'JPY';
-        const w = (d.balances && d.balances[cur]) || {};
-        return `${(d.expenses || []).length} הוצאות · ${(d.hotels || []).length} מלונות/רכב · ${(d.reservations || []).length} הזמנות · ${(d.splits || []).length} קיזוזים\nמזומן ${money(w.cash || 0, cur)} · LAYA ${money(w.laya || 0, cur)} · Suica ${money(w.suica || 0, cur)}`;
+        const w = (d.balances && d.balances[cur]) || {}, noLaya = (d.settings && d.settings.laya === false) || !layaOn();   // LAYA off: not named
+        return `${(d.expenses || []).length} הוצאות · ${(d.hotels || []).length} מלונות/רכב · ${(d.reservations || []).length} הזמנות · ${(d.splits || []).length} קיזוזים\nמזומן ${money(w.cash || 0, cur)} · ${noLaya ? '' : `LAYA ${money(w.laya || 0, cur)} · `}Suica ${money(w.suica || 0, cur)}`;
       }
       catch (e) { return ''; }
     }
@@ -5311,7 +5369,7 @@ Rules:
           x.amount > 0 ? 'חייבים לי' : 'אני חייב', `אדם: ${x.person}` + (x.settled ? ` · נסגר ${x.settled.how === 'cash' ? 'במזומן' : 'בביט / פייבוקס'} ${x.settled.date}` : '')]);
       });
       Object.entries(appData.balances).forEach(([cur, w]) => {
-        [['מזומן', w.cash], ['LAYA', w.laya], ['Suica', w.suica]].forEach(([name, val]) => {
+        [['מזומן', w.cash], ...(layaOn() ? [['LAYA', w.laya]] : []), ['Suica', w.suica]].forEach(([name, val]) => {
           if (!val) return;
           used.add(cur);
           rows.push(['יתרה', '', '', name, '', '', val, cur, ...conv(val, cur, ''), '', 'יתרה נוכחית']);
@@ -5529,7 +5587,7 @@ a{text-decoration:none}
 ${kpi('סה"כ הוצאות', esc(ilsStr(total, 0)), nRefunds ? 'כולל הזמנות · אחרי זיכויים' : 'כולל הזמנות')}
 ${kpi('ממוצע ליום בטיול', esc(ilsStr(D.avg, 0)), `${D.days.length} ימים · בלי הזמנות`)}
 ${kpi('הזמנות', esc(ilsStr(bookTotal, 0)), `${D.bookings.length} חיובים`)}
-${kpi('יתרות', esc(money(w.cash, code)), `LAYA ${esc(money(w.laya, code))}${code === 'JPY' ? ` · Suica ${esc(money(w.suica, code))}` : ''}`)}
+${kpi('יתרות', esc(money(w.cash, code)), [layaOn() ? `LAYA ${esc(money(w.laya, code))}` : '', code === 'JPY' ? `Suica ${esc(money(w.suica, code))}` : ''].filter(Boolean).join(' · '))}
 </div>
 ${gross > 0 || nRefunds ? `<div class="sumgrid">${donut}<table class="cats"><tr><th>קטגוריה</th><th class="amt">סכום</th><th class="amt">₪</th><th class="c">%</th><th>ממוצע</th></tr>${catRows}</table></div>
 <div class="note">הממוצע ליום מחושב על ימי הטיול עד היום, בלי הזמנות (טיסות, מלונות, רכב, כרטיסים) ובלי קניות מלפני הטיול. במלונות: ממוצע ללילה. סכומים בשקלים כוללים עמלת אשראי.</div>` : '<div class="note">טרם נרשמו הוצאות.</div>'}
@@ -5668,7 +5726,7 @@ ${opts && opts.exec ? '' : creditSec}
         <div class="nt-step" data-step="3">
           <h3>🧳 טיול חדש · שלב 3: אישור</h3>
           <div class="nt-box clear"><b>🧹 יתחיל מאפס</b>
-            💸 הוצאות (${appData.expenses.length}) · 🏨 מלונות (${appData.hotels.length}) · 📅 הזמנות (${appData.reservations.length}) · ⚖️ קיזוזים (${appData.splits.length})<br>👛 יתרות מזומן, LAYA ו-Suica בכל המטבעות<br>✋ שערים שהוזנו ידנית יחזרו לשערים אוטומטיים</div>
+            💸 הוצאות (${appData.expenses.length}) · 🏨 מלונות (${appData.hotels.length}) · 📅 הזמנות (${appData.reservations.length}) · ⚖️ קיזוזים (${appData.splits.length})<br>👛 יתרות ${layaOn() ? 'מזומן, LAYA ו-Suica' : 'מזומן ו-Suica'} בכל המטבעות<br>💳 LAYA מתחיל כבוי (מדליקים ב-⚙️ הגדרות אם יש כרטיס)<br>✋ שערים שהוזנו ידנית יחזרו לשערים אוטומטיים</div>
           <div class="nt-box keep"><b>✔ נשאר כמו שהוא</b>
             👥 שמות לקיזוז · 💳 עמלת אשראי · סכומי אמצעי התשלום האוטומטי<br>💾 הגיבויים הפנימיים (אפשר לחזור לטיול הקודם)</div>
           <button class="primary-btn btn-green" data-act="start" style="margin-top:4px"></button>
@@ -5742,6 +5800,7 @@ ${opts && opts.exec ? '' : creditSec}
       st.tripName = (name || '').slice(0, 40);
       st.tripNameAuto = !st.tripName;
       st.tripYear = year;
+      st.laya = false;                   // a new trip starts without LAYA (switched on in Settings when there is a card)
       if (typeof solo === 'boolean' && !mode) mode = solo ? 'solo' : 'pair';   // older callers pass solo
       if (MODE_BTNS.some(x => x[0] === mode)) { st.mode = mode; st.solo = mode === 'solo'; }
       expCur = null; expDay = 'today'; payTouched = false;
@@ -6158,6 +6217,7 @@ ${opts && opts.exec ? '' : creditSec}
       const day = expDayLabel(e);
       const ov = openDialog(`<h3>✅ ההוצאה נשמרה</h3>
         <p style="font-size:1.05rem"><b>${escapeHtml(e.note)}</b><br>${money(e.amount, e.currency)} · ${escapeHtml(e.category)} · ${escapeHtml(e.payment)}${day ? ' · ' + day : ''}</p>
+        ${x.payment === 'LAYA' && e.payment !== 'LAYA' ? `<p style="font-size:0.8rem">💳 בקישור נכתב LAYA, אבל LAYA כבוי בהגדרות, ולכן נבחר ${escapeHtml(e.payment)} לפי הסכום.</p>` : ''}
         <div class="dialog-actions"><button class="primary-btn btn-secondary" data-act="undo">↩️ בטל</button><button class="primary-btn" data-act="ok">הבנתי</button></div>`);
       ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
       ov.querySelector('[data-act=undo]').onclick = () => { removeExpenseRecord(e); saveData(); ov.remove(); showToast('ההוצאה בוטלה'); };
