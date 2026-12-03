@@ -1089,7 +1089,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 66 · 02/12/2026 · 576957</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 68 · 02/12/2026 · d875e5</span></div>
     </div>
 
   </div>
@@ -1457,9 +1457,11 @@
           ratesDate: typeof s.ratesDate === 'string' ? s.ratesDate : null,
           ratesSource: typeof s.ratesSource === 'string' ? s.ratesSource : null,
           lastBackup: typeof s.lastBackup === 'string' ? s.lastBackup : null,
+          backupPrint: typeof s.backupPrint === 'string' ? s.backupPrint : null,   // data fingerprint at the last backup file
           tripName: typeof s.tripName === 'string' ? s.tripName.slice(0, 40) : '',
           tripNameAuto: s.tripNameAuto !== false,
           tripYear: Number.isInteger(s.tripYear) && s.tripYear >= 2000 && s.tripYear <= 2100 ? s.tripYear : null,
+          ...(typeof s.tripId === 'string' && s.tripId.trim() && s.tripId.length <= 200 ? { tripId: s.tripId } : {}),   // this trip's own id in "טיולים קודמים"
           payAuto: normPayAuto(s.payAuto),
           laya: s.laya !== false,             // "יש לנו כרטיס LAYA": stored data from before the switch (no key) keeps LAYA on
           cashSource: s.cashSource === 'bank' ? 'bank' : 'laya',
@@ -1706,9 +1708,13 @@
     }
     const autoTripName = code => 'טיול ' + (REGION_NAMES[code] || rateOf(code).name);
     const APP_NICK = "יודל'ה";
+    // Hebrew count: one = the singular phrase ("הוצאה אחת"), otherwise "N <plural>"
+    const heN = (n, one, many) => n === 1 ? one : `${n} ${many}`;
+    // "name year", unless the name already has that year in it ("יפן 2026" stays "יפן 2026", not "יפן 2026 2026")
+    const withYear = (name, y) => new RegExp(`(^|\\D)${y}(\\D|$)`).test(name) ? name : `${name} ${y}`;
     function tripTitle() {
       const st = appData.settings, custom = st.tripName.trim();
-      return `${!st.tripNameAuto && custom ? custom : autoTripName(curCode())} ${tripYear()}`;
+      return withYear(!st.tripNameAuto && custom ? custom : autoTripName(curCode()), tripYear());
     }
     function renderTripName() {
       const title = tripTitle(), st = appData.settings;
@@ -2327,13 +2333,40 @@
         .map(p => ({ partner: p.partner, repaid: p.repaid || 'no' }));
     }
     const shareMissing = st => !!(st && st.on && !stParties(st).length);   // "🤝" on but nobody chosen
+    // A party's entry closed in "סגירת חשבון" (with their other entries): that money already moved, so it can't shrink or go away
+    // while it is closed. Changes that would need it to are blocked with this text, until the account is reopened (↩️).
+    const shareLocked = x => !!(x && x.settled && !x.settled.viaExpense);
+    const LOCK_HOW = 'כדי לשנות זאת: בלשונית ⚖️ קיזוזים, ברשימת "קיזוזים שנסגרו", לחצו ↩️ ליד הקיזוז הזה כדי לפתוח מחדש את החשבון, ואז נסו שוב.';
+    function lockedSplitsOf(e, ignoreId) {
+      return shareParts(e).map(p => appData.splits.find(x => x.id === p.splitId)).filter(sp => shareLocked(sp) && sp.id !== ignoreId);
+    }
+    // "החלק של רון (¥3,000) כבר נסגר" / "החלקים של רון (¥2,000) ומיכל (¥2,000) כבר נסגרו"
+    const lockedWho = list => (list.length > 1 ? 'החלקים של ' : 'החלק של ') + list.map(sp => `${splitParty(sp)} (${money(sp.amount, sp.currency)})`).join(' ו') +
+      (list.length > 1 ? ' כבר נסגרו' : ' כבר נסגר') + ' ב"סגירת חשבון"';
+    // '' when the change keeps every closed part as it is; otherwise the Hebrew reason. st = null: the share goes away (delete / refund / 🤝 off)
+    function shareLockBlock(e, st, amount, currency, ignoreId) {
+      const locked = lockedSplitsOf(e, ignoreId);
+      if (!locked.length) return '';
+      const key = s => String(s).toLowerCase(), want = stParties(st);
+      const gone = locked.filter(sp => sp.currency !== currency || !want.some(w => key(w.partner) === key(splitParty(sp))));
+      if (gone.length) return `${lockedWho(gone)}, ולכן אי אפשר להוריד ${gone.length > 1 ? 'אותם' : 'אותו'} מההוצאה (הכסף ${gone.length > 1 ? 'שהם שילמו' : 'ששולם'} כבר רשום שם). ${LOCK_HOW}`;
+      const old = shareParts(e).map(p => appData.splits.find(x => x.id === p.splitId)).filter(Boolean);
+      const rows = want.map(w => { const sp = old.find(x => key(splitParty(x)) === key(w.partner)); return { locked: shareLocked(sp) && sp.id !== ignoreId, lockedAmt: sp ? sp.amount : 0 }; });
+      if (shareAmounts(amount, rateOf(currency).decimals, rows).ok) return '';
+      // the smallest amount that still leaves me a part: closed parts stay, every open party gets an equal share
+      const L = rows.filter(r => r.locked).reduce((t, r) => t + r.lockedAmt, 0), n = rows.length, u = rows.filter(r => !r.locked).length;
+      return `${lockedWho(locked)}, ולכן הסכום חייב להיות יותר מ-${money(L * (n + 1) / (n + 1 - u), currency)}. אפשר לשנות את הסכום רק מעל זה. ${LOCK_HOW}`;
+    }
+    const lockNotice = text => notifyDialog('🔒 החלק כבר נסגר בקיזוזים', text);
     // Keeps the expense and its settlement entries (one per party) in step.
     // st = { on, partner, repaid: 'no' | 'bit' | 'cash' } (pair) or { on, group: true, parties: [{ partner, repaid }] }
-    function syncShare(e, st) {
+    function syncShare(e, st, ignoreId) {
+      // never orphan a closed entry or leave a negative part: callers check first (shareLockBlock); this keeps the data as it is
+      if (shareLockBlock(e, st, e.amount, e.currency, ignoreId)) return false;
       const undoCash = x => { if (x && x.settled && x.settled.viaExpense && x.settled.how === 'cash') { const w = wallet(x.currency); w.cash = r6(w.cash - x.amount); } };
       const drop = x => { undoCash(x); appData.splits = appData.splits.filter(y => y !== x); };
       // closed in "סגירת חשבון" together with other entries: that money already moved, so the entry stays as history
-      const lockedOf = x => !!(x && x.settled && !x.settled.viaExpense);
+      const lockedOf = shareLocked;
       const release = x => { if (lockedOf(x)) delete x.fromExp; else drop(x); };
       const key = s => String(s).toLowerCase();
       const old = shareParts(e).map(p => appData.splits.find(x => x.id === p.splitId)).filter(Boolean);
@@ -2344,7 +2377,7 @@
       // closed in an account in another currency: can't keep it tied any more
       rows = rows.filter(r => { if (lockedOf(r.sp) && r.sp.currency !== e.currency) { release(r.sp); return false; } return true; });
       const A = shareAmounts(e.amount, rateOf(e.currency).decimals, rows.map(r => ({ locked: lockedOf(r.sp), lockedAmt: r.sp ? r.sp.amount : 0 })));
-      if (!A.ok) { rows.forEach(r => { if (r.sp) release(r.sp); }); delete e.shared; return; }   // nothing ticked, or too small to split
+      if (!A.ok) { rows.forEach(r => { if (r.sp) release(r.sp); }); delete e.shared; return true; }   // nothing ticked, or too small to split
       const parts = rows.map((r, i) => {
         let sp = r.sp; const their = A.theirs[i], locked = lockedOf(sp);
         if (sp && !locked) undoCash(sp);
@@ -2363,6 +2396,7 @@
         return { partner: r.w.partner, their, splitId: sp.id };
       });
       setShareParts(e, parts);
+      return true;
     }
     function shareStateOf(e) {
       const parties = shareParts(e).map(p => appData.splits.find(x => x.id === p.splitId)).filter(Boolean)
@@ -2381,19 +2415,24 @@
       if (st.on && !st.partner && partners.length === 1) st.partner = partners[0];
       const amt = amountOf(), dec = rateOf(code()).decimals;
       const half = amt > 0 ? Math.round(amt / 2 * Math.pow(10, dec)) / Math.pow(10, dec) : 0;
-      el.innerHTML = `
+      const lockAmt = st.locked && st.parties && st.parties[0] ? st.parties[0].lockedAmt : 0;
+      const lockMsg = st.lockMsg; delete st.lockMsg;
+      el.innerHTML = (lockMsg ? `<p class="share-note share-lock-warn" role="alert" style="color:var(--accent-red);">🔒 ${escapeHtml(lockMsg)}</p>` : '') + `
         <button type="button" class="share-toggle${st.on ? ' on' : ''}" data-sh="toggle">${st.on ? '✅' : '🤝'} שילמתי גם עבור ${escapeHtml(partners.length === 1 ? partners[0] : 'הזוג השני')} <small>(החלק שלי: חצי)</small></button>
         ${!st.on ? '' : !partners.length ? '<p class="share-note" style="color:var(--accent-red);">הוסיפו קודם שמות ב-⚙️ הגדרות ← "שמות לקיזוז".</p>' : `
-          ${partners.length > 1 ? `<div class="share-row">${partners.map(p => `<button type="button" class="chip-btn${p === st.partner ? ' selected' : ''}" data-sh-p="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div>` : ''}
+          ${partners.length > 1 && !st.locked ? `<div class="share-row">${partners.map(p => `<button type="button" class="chip-btn${p === st.partner ? ' selected' : ''}" data-sh-p="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div>` : ''}
           ${st.locked ? '' : `<p class="share-note">${half ? `החלק שלי <b>${escapeHtml(money(half, code()))}</b>. ` : ''}החצי של ${escapeHtml(st.partner || 'הזוג השני')} נרשם בקיזוזים.</p>`}
-          ${st.locked ? '<p class="share-note">✔ החלק שלהם כבר נסגר ב"סגירת חשבון" בקיזוזים, ולכן הוא נשאר כפי ששולם. שינוי הסכום משנה רק את החלק שלכם.</p>' : `
+          ${st.locked ? `<p class="share-note">✔ החלק שלהם כבר נסגר ב"סגירת חשבון" בקיזוזים, ולכן הוא נשאר כפי ששולם. שינוי הסכום משנה רק את החלק שלכם.</p>${amt > 0 && amt <= lockAmt ? `<p class="share-note share-lock-warn" style="color:var(--accent-red);">⚠️ הסכום חייב להיות יותר מ-${escapeHtml(money(lockAmt, code()))} (החלק שלהם שכבר נסגר). כדי להוריד אותו: פתחו מחדש את החשבון עם ↩️ ברשימת "קיזוזים שנסגרו".</p>` : ''}` : `
           <div class="share-row">
             <button type="button" class="chip-btn${st.repaid === 'no' ? ' selected' : ''}" data-sh-r="no">⚖️ לקיזוזים</button>
             <button type="button" class="chip-btn${st.repaid === 'bit' ? ' selected' : ''}" data-sh-r="bit">📱 החזירו בביט / פייבוקס</button>
             ${code() === curCode() || st.repaid === 'cash' ? `<button type="button" class="chip-btn${st.repaid === 'cash' ? ' selected' : ''}" data-sh-r="cash">💵 החזירו במזומן</button>` : ''}
           </div>`}`}`;
       const again = () => renderShareInto(el, st, amountOf, code);
-      el.querySelector('[data-sh=toggle]').onclick = () => { st.on = !st.on; again(); };
+      el.querySelector('[data-sh=toggle]').onclick = () => {
+        if (st.on && st.locked && st.parties && st.parties[0]) { st.lockMsg = (`החלק של ${st.parties[0].partner} (${money(lockAmt, code())}) כבר נסגר ב"סגירת חשבון", ולכן אי אפשר לבטל את החלוקה של ההוצאה. ${LOCK_HOW}`); again(); return; }
+        st.on = !st.on; again();
+      };
       el.querySelectorAll('[data-sh-p]').forEach(b => b.onclick = () => { st.partner = b.dataset.shP; again(); });
       el.querySelectorAll('[data-sh-r]').forEach(b => b.onclick = () => { st.repaid = b.dataset.shR; again(); });
     }
@@ -2406,6 +2445,7 @@
       const rows = partners.map(ticked).filter(Boolean);
       const amt = amountOf(), A = amt > 0 && rows.length ? shareAmounts(amt, rateOf(code()).decimals, rows) : null;
       const cashOk = code() === curCode();
+      const lockMsg = st.lockMsg; delete st.lockMsg;
       const partyHtml = name => {
         const t = ticked(name), i = t ? rows.indexOf(t) : -1, n = escapeHtml(name);
         const sel = t && !t.locked ? `<select class="select-input share-rp" data-sh-rp="${n}" aria-label="איך ${n} מחזירים">
@@ -2414,24 +2454,28 @@
               ${cashOk || t.repaid === 'cash' ? `<option value="cash"${t.repaid === 'cash' ? ' selected' : ''}>💵 הוחזר במזומן</option>` : ''}
             </select>` : '';
         return `<div class="share-party${t ? ' on' : ''}">
-            <label><input type="checkbox" data-sh-t="${n}"${t ? ' checked' : ''}><span class="sp-name">${n}</span>${A && t ? `<bdi class="sp-amt">${escapeHtml(money(A.theirs[i], code()))}</bdi>` : ''}</label>
-            ${t && t.locked ? '<small>✔ נסגר ב"סגירת חשבון": נשאר כפי ששולם</small>' : sel}
+            <label><input type="checkbox" data-sh-t="${n}"${t ? ' checked' : ''}${t && t.locked ? ' disabled' : ''}><span class="sp-name">${n}</span>${A && t ? `<bdi class="sp-amt">${escapeHtml(money(A.theirs[i], code()))}</bdi>` : ''}</label>
+            ${t && t.locked ? '<small>🔒 נסגר ב"סגירת חשבון": נשאר כפי ששולם. כדי לשנות: ↩️ ב"קיזוזים שנסגרו"</small>' : sel}
           </div>`;
       };
-      el.innerHTML = `
+      el.innerHTML = (lockMsg ? `<p class="share-note share-lock-warn" role="alert" style="color:var(--accent-red);">🔒 ${escapeHtml(lockMsg)}</p>` : '') + `
         <button type="button" class="share-toggle${st.on ? ' on' : ''}" data-sh="toggle">${st.on ? '✅' : '🤝'} שילמתי גם עבור אחרים <small>(חלק שווה לכל צד)</small></button>
         ${!st.on ? '' : !partners.length ? '<p class="share-note" style="color:var(--accent-red);">הוסיפו קודם שמות ב-⚙️ הגדרות ← "שמות לקיזוז".</p>' : `
           <div class="share-for">שילמתי גם עבור:</div>
           ${partners.map(partyHtml).join('')}
-          <p class="share-note">${!rows.length ? 'סמנו עבור מי שילמתם.' : `${A ? `החלק שלי <b>${escapeHtml(money(A.mine, code()))}</b>. ` : ''}${rows.length > 1 ? 'כל צד נרשם בקיזוזים בנפרד.' : `החלק של ${escapeHtml(rows[0].partner)} נרשם בקיזוזים.`}`}</p>`}`;
+          ${A && !A.ok && rows.some(r => r.locked) ? `<p class="share-note share-lock-warn" style="color:var(--accent-red);">⚠️ הסכום קטן מדי: מה שכבר נסגר ב"סגירת חשבון" נשאר כפי ששולם, ולכן לא נשאר חלק לכם. הגדילו את הסכום, או פתחו מחדש את החשבון עם ↩️ ברשימת "קיזוזים שנסגרו".</p>` : ''}
+          <p class="share-note">${!rows.length ? 'סמנו עבור מי שילמתם.' : `${A && A.ok ? `החלק שלי <b>${escapeHtml(money(A.mine, code()))}</b>. ` : ''}${rows.length > 1 ? 'כל צד נרשם בקיזוזים בנפרד.' : `החלק של ${escapeHtml(rows[0].partner)} נרשם בקיזוזים.`}`}</p>`}`;
       const again = () => renderGroupShare(el, st, amountOf, code);
       el.querySelector('[data-sh=toggle]').onclick = () => {
+        const lk = st.on ? (st.parties || []).filter(p => p.locked) : [];
+        if (lk.length) { st.lockMsg = (`${lk.length > 1 ? 'החלקים של' : 'החלק של'} ${lk.map(p => p.partner).join(' ו')} ${lk.length > 1 ? 'כבר נסגרו' : 'כבר נסגר'} ב"סגירת חשבון", ולכן אי אפשר לבטל את החלוקה של ההוצאה. ${LOCK_HOW}`); again(); return; }
         st.on = !st.on;
         if (st.on && !(st.parties || []).length) st.parties = splitCounterparts().map(p => ({ partner: p, repaid: 'no' }));   // usually for everyone: untick who isn't
         again();
       };
       el.querySelectorAll('[data-sh-t]').forEach(c => c.onchange = () => {
-        const name = c.dataset.shT;
+        const name = c.dataset.shT, was = ticked(name);
+        if (was && was.locked) { st.lockMsg = `החלק של ${was.partner} כבר נסגר ב"סגירת חשבון", ולכן אי אפשר להוריד אותו מההוצאה. ${LOCK_HOW}`; again(); return; }   // a closed part can't be unticked (the checkbox is disabled too)
         st.parties = (st.parties || []).filter(p => key(p.partner) !== key(name));
         if (c.checked) st.parties.push({ partner: name, repaid: 'no' });
         st.parties.sort((a, b) => partners.findIndex(x => key(x) === key(a.partner)) - partners.findIndex(x => key(x) === key(b.partner)));
@@ -2459,7 +2503,8 @@
 
     // Removes an expense, refunds the wallet, and un-pays a linked hotel
     function removeExpenseRecord(exp) {
-      if (!appData.expenses.some(e => e.id === exp.id)) return;   // already removed (e.g. two dialogs confirmed): never refund twice
+      if (!appData.expenses.some(e => e.id === exp.id)) return false;   // already removed (e.g. two dialogs confirmed): never refund twice
+      if (exp.shared && shareLockBlock(exp, null, exp.amount, exp.currency)) return false;   // a closed part: never orphan it (callers say why)
       if (exp.shared) syncShare(exp, null);   // its settlement entry goes too
       const key = WALLET_KEY[exp.payment];
       if (key) { const w = wallet(exp.currency); w[key] = Math.round((w[key] + exp.amount) * 1e6) / 1e6; }
@@ -2469,11 +2514,20 @@
         if (h) { h.paid = false; h.finalPrice = null; delete h.payment; }
       }
       appData.expenses = appData.expenses.filter(e => e.id !== exp.id);
+      return true;
+    }
+    // deleting an expense whose part is closed in "סגירת חשבון": say why it can't be deleted yet (true = blocked)
+    function deleteLocked(exp) {
+      const locked = exp && exp.shared ? lockedSplitsOf(exp) : [];
+      if (!locked.length) return false;
+      lockNotice(`אי אפשר למחוק את "${exp.note || exp.category}" (${money(exp.amount, exp.currency)}): ${lockedWho(locked)}, והכסף ${locked.length > 1 ? 'שהם שילמו' : 'ששולם'} רשום שם. ${LOCK_HOW.replace('נסו שוב', 'מחקו את ההוצאה')}`);
+      return true;
     }
 
     function deleteExpense(id) {
       const exp = appData.expenses.find(e => e.id === id);
       if (!exp) return;
+      if (deleteLocked(exp)) return;
       const refundNote = refundNoteFor(exp.payment, isRefund(exp));
       const linked = exp.hotelId ? appData.hotels.find(h => h.id === exp.hotelId) : null;
       const hotelNote = exp.hotelId ? (linked && linked.kind === 'car' ? ' השכרת הרכב תחזור לסטטוס "ממתין".' : ' המלון יחזור לסטטוס "ממתין".') : '';
@@ -2481,7 +2535,7 @@
         title: isRefund(exp) ? 'מחיקת זיכוי' : 'מחיקת הוצאה',
         text: `למחוק את "${exp.note}" (${money(exp.amount, exp.currency)})?${refundNote}${hotelNote}${exp.shared ? (shareParts(exp).length > 1 ? ` גם הרישומים בקיזוזים (${shareParts(exp).map(p => `${p.partner} – ${money(p.their, exp.currency)}`).join(', ')}) יימחקו.` : ` גם הרישום בקיזוזים (${exp.shared.partner} – ${money(exp.shared.their, exp.currency)}) יימחק.`) : ''}`,
         okLabel: 'מחק', danger: true,
-        onOk: () => { removeExpenseRecord(exp); saveData(); }
+        onOk: () => { if (!removeExpenseRecord(exp)) { deleteLocked(exp); return; } saveData(); }
       });
     }
 
@@ -2519,10 +2573,11 @@
       });
       return Object.values(people).filter(p => Math.abs(p.total) >= 0.005);
     }
-    // short Hebrew lines: "אתם חייבים לX ¥700 (≈ ₪14)" / "X חייבים לכם …" / "חוב של דנה אליכם …"; empty list = balanced. rel = the words without the amount
+    // the debt stays in its own currency; its ₪ is only an estimate at today's rate (no card fee), so it says so.
+    // short Hebrew lines: "אתם חייבים לX ¥700 (≈ ₪14 לפי השער היום)" / "X חייבים לכם …" / "חוב של דנה אליכם …"; empty list = balanced. rel = the words without the amount
     function splitNetLines(withIls = true) {
       return splitNet().map(p => {
-        const amt = money(Math.abs(p.total), p.currency) + (withIls && p.currency !== 'ILS' ? ` (≈ ${ilsStr(toIls(Math.abs(p.total), p.currency, 'cash'), 0)})` : '');
+        const amt = money(Math.abs(p.total), p.currency) + (withIls && p.currency !== 'ILS' ? ` (≈ ${ilsStr(toIls(Math.abs(p.total), p.currency, 'cash'), 0)} לפי השער היום)` : '');
         const rel = p.total > 0 ? owePhrase(p.person, WE) : owePhrase(WE, p.person);
         return { owesMe: p.total > 0, text: `${rel} ${amt}`, rel, who: p.person, amt };
       });
@@ -2645,7 +2700,7 @@
       if (document.querySelector('body > .overlay')) { setTimeout(suggestAttractionMove, 1500); return; }   // never on top of another dialog
       const ov = openDialog(`
         <h3>🎟️ קטגוריה חדשה: אטרקציות</h3>
-        <p>מצאתי ${hits.length} הוצאות ב"שונות" שנראות כמו כניסות ואטרקציות. להעביר אותן? (אפשר להוריד סימון)</p>
+        <p>${hits.length === 1 ? 'מצאתי הוצאה אחת ב"שונות" שנראית כמו כניסה או אטרקציה. להעביר אותה? (אפשר להוריד סימון)' : `מצאתי ${hits.length} הוצאות ב"שונות" שנראות כמו כניסות ואטרקציות. להעביר אותן? (אפשר להוריד סימון)`}</p>
         <div>${hits.map(e => `<label class="bk-row"><input type="checkbox" data-id="${escapeHtml(e.id)}" checked><span class="bk-main">${escapeHtml(e.note || e.category)}<div class="bk-meta">${escapeHtml(expenseWhen(e.date))} · ${escapeHtml(money(e.amount, e.currency))}</div></span></label>`).join('')}</div>
         <div class="dialog-actions" style="margin-top:12px;">
           <button class="primary-btn btn-secondary" data-act="cancel">לא עכשיו</button>
@@ -2659,7 +2714,7 @@
         let n = 0;
         appData.expenses.forEach(e => { if (ids.has(e.id)) { e.category = 'אטרקציות'; n++; } });
         done(); ov.remove(); saveData();
-        if (n) showMsg('expense-msg', `${n} הוצאות הועברו לאטרקציות`);
+        if (n) showMsg('expense-msg', n === 1 ? 'הוצאה אחת הועברה לאטרקציות' : `${n} הוצאות הועברו לאטרקציות`);
       };
     }
 
@@ -2758,7 +2813,7 @@
         }
         const owesMe = p.total > 0;
         const text = escapeHtml(me ? (owesMe ? owePhrase(p.person, me) : owePhrase(me, p.person))
-                                   : (owesMe ? owePhrase(p.person, ME_I) : owePhrase(ME_I, p.person)));
+                                   : (owesMe ? owePhrase(p.person, WE) : owePhrase(WE, p.person)));   // the same voice as the summary screens
         const color = owesMe ? 'var(--accent-green)' : 'var(--accent-red)';
         return `<div class="person-row"><span>${text}</span><span style="display:flex; align-items:center; gap:6px;"><strong style="color:${color}; white-space:nowrap;">${money(Math.abs(p.total), p.currency)}</strong>${btn}</span></div>`;
       }).join('');
@@ -2771,7 +2826,7 @@
         const party = splitParty(split);
         const note = escapeHtml(split.note);
         const titleText = escapeHtml(me ? (isDebt ? owePhrase(me, party) : owePhrase(party, me))
-                                        : (isDebt ? owePhrase(ME_I, party) : owePhrase(party))) + ': ' + note;
+                                        : (isDebt ? owePhrase(WE, party) : owePhrase(party))) + ': ' + note;
         const st = split.settled;
         const meta = st ? `✔️ נסגר ${st.how === 'cash' ? 'במזומן 💵' : 'בביט / פייבוקס 📱'}${st.date ? ' ב-' + escapeHtml(ddmm(st.date)) : ''} • ${escapeHtml(split.category)} • ${expenseWhen(split.date)}`
                         : `${escapeHtml(split.category)} • ${expenseWhen(split.date)}`;
@@ -2812,14 +2867,14 @@
         showMsg('split-msg', `החשבון עם ${who} נסגר` + (how === 'cash' && Math.abs(net) >= 0.005 ? ` · ${money(Math.abs(net), code)} ${net > 0 ? 'נוספו למזומן' : 'ירדו מהמזומן'}` : ''));
       };
       if (Math.abs(net) < 0.005) {   // already balanced: just mark as settled, no money moves
-        confirmDialog({ title: '✔️ סגירת חשבון', text: `החשבון עם ${who} מאוזן. לסמן את ${items.length} הקיזוזים כסגורים?`, okLabel: 'סמן כסגור', onOk: () => finish('bit') });
+        confirmDialog({ title: '✔️ סגירת חשבון', text: `החשבון עם ${who} מאוזן. ${items.length === 1 ? 'לסמן את הקיזוז כסגור?' : `לסמן את ${items.length} הקיזוזים כסגורים?`}`, okLabel: 'סמן כסגור', onOk: () => finish('bit') });
         return;
       }
       const amt = money(Math.abs(net), code);
-      const line = (net < 0 ? owePhrase(me || ME_I, who) : owePhrase(who, me || ME_I)) + ' ' + amt;
+      const line = (net < 0 ? owePhrase(me || WE, who) : owePhrase(who, me || WE)) + ' ' + amt;
       const ov = openDialog(`
         <h3>✔️ סגירת חשבון</h3>
-        <p>${escapeHtml(line)} (${items.length} קיזוזים פתוחים). איך ${net < 0 ? 'שילמתם' : 'קיבלתם'} את הכסף?</p>
+        <p>${escapeHtml(line)} (${heN(items.length, 'קיזוז פתוח אחד', 'קיזוזים פתוחים')}). איך ${net < 0 ? 'שילמתם' : 'קיבלתם'} את הכסף?</p>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 6px;">
           <button type="button" class="chip-btn" data-how="cash" style="padding:12px 6px;">💵 מזומן<small style="display:block; font-size:0.7rem; opacity:.8;">${escapeHtml(net < 0 ? `יורד ${amt} מהמזומן` : `נוסף ${amt} למזומן`)}</small></button>
           <button type="button" class="chip-btn" data-how="bit" style="padding:12px 6px;">📱 ביט / פייבוקס<small style="display:block; font-size:0.7rem; opacity:.8;">היתרות באפליקציה לא משתנות</small></button>
@@ -2838,7 +2893,7 @@
       const cashBack = s0.how === 'cash' && Math.abs(net) >= 0.005;
       confirmDialog({
         title: '↩️ ביטול סגירת חשבון',
-        text: `לפתוח מחדש את ${items.length} הקיזוזים עם ${who}?` + (cashBack ? ` יתרת המזומן תחזור: ${net > 0 ? 'יורד' : 'נוסף'} ${money(Math.abs(net), code)}.` : ''),
+        text: `לפתוח מחדש את ${items.length === 1 ? 'הקיזוז' : `${items.length} הקיזוזים`} עם ${who}?` + (cashBack ? ` יתרת המזומן תחזור: ${net > 0 ? 'יורד' : 'נוסף'} ${money(Math.abs(net), code)}.` : ''),
         okLabel: 'פתח מחדש',
         onOk: () => {
           items.forEach(x => { delete x.settled; });
@@ -2857,6 +2912,12 @@
       const fromE = s.fromExp ? appData.expenses.find(e => e.id === s.fromExp && shareParts(e).some(p => p.splitId === s.id)) : null;
       // other parties of the same expense stay on it: like unticking this party, the expense is split again equally between the rest
       const others = fromE ? shareParts(fromE).filter(p => p.splitId !== s.id) : [];
+      if (fromE && others.length) {
+        const st = shareStateOf(fromE), who = splitParty(s).toLowerCase();
+        st.group = true; st.parties = st.parties.filter(p => p.partner.toLowerCase() !== who);
+        const why = shareLockBlock(fromE, st, fromE.amount, fromE.currency, s.id);
+        if (why) { lockNotice(why); return; }
+      }
       confirmDialog({
         title: 'מחיקת קיזוז',
         text: `למחוק את הקיזוז "${s.note}" של ${s.person}?` + (fromE ? (others.length ? ` ההוצאה "${fromE.note}" תתחלק מחדש שווה בשווה, בלי ${s.person}.` : ` ההוצאה "${fromE.note}" תיספר שוב במלואה (${money(fromE.amount, fromE.currency)}).`) : '')
@@ -2867,7 +2928,7 @@
           if (fromE && others.length) {
             const st = shareStateOf(fromE), who = splitParty(s).toLowerCase();
             st.group = true; st.parties = st.parties.filter(p => p.partner.toLowerCase() !== who);
-            syncShare(fromE, st);   // drops this entry (and the cash it added) and re-splits the rest
+            syncShare(fromE, st, id);   // drops this entry (and the cash it added) and re-splits the rest
           } else {
             if (fromE) delete fromE.shared;
             if (fromE && s.settled && s.settled.viaExpense && s.settled.how === 'cash') { const w = wallet(s.currency); w.cash = r6(w.cash - s.amount); }   // the cash this entry added goes back
@@ -3013,7 +3074,7 @@
       const count = appData.splits.filter(s => s.person.trim().toLowerCase() === name.toLowerCase()).length;
       confirmDialog({
         title: 'הסרת שם',
-        text: `להסיר את "${name}" מהרשימה?` + (count ? ` ${count} קיזוזים קיימים יישארו ויופיעו במאזן.` : ''),
+        text: `להסיר את "${name}" מהרשימה?` + (count ? (count === 1 ? ' קיזוז אחד קיים יישאר ויופיע במאזן.' : ` ${count} קיזוזים קיימים יישארו ויופיעו במאזן.`) : ''),
         okLabel: 'הסר', danger: true,
         onOk: () => {
           appData.settings.people = appData.settings.people.filter(p => p !== name);
@@ -3178,6 +3239,7 @@
       const h = appData.hotels.find(x => x.id === id);
       if (!h) return;
       const exp = h.paid ? appData.expenses.find(e => e.hotelId === id) : null;
+      if (deleteLocked(exp)) return;
       let text = `להסיר את "${h.name}"${hotelDates(h) ? ' (' + hotelDates(h) + ')' : ''} מהרשימה?`;
       if (exp) {
         text += ` ${h.kind === 'car' ? 'ההזמנה' : 'המלון'} כבר חויב${h.kind === 'car' ? 'ה' : ''}: ההוצאה של ${money(exp.amount, exp.currency)} תימחק מהסיכום` +
@@ -3186,7 +3248,7 @@
       confirmDialog({
         title: h.kind === 'car' ? 'הסרת השכרת רכב' : 'הסרת מלון', text, okLabel: 'הסר', danger: true,
         onOk: () => {
-          if (exp) removeExpenseRecord(exp);
+          if (exp && !removeExpenseRecord(exp) && appData.expenses.includes(exp)) { deleteLocked(exp); return; }
           appData.hotels = appData.hotels.filter(x => x.id !== id);
           delete hotelDrafts[id];
           saveData();
@@ -3253,13 +3315,14 @@
     function unpayHotel(id) {
       const h = appData.hotels.find(x => x.id === id);
       if (!h) return;
+      if (deleteLocked(appData.expenses.find(e => e.hotelId === id))) return;
       confirmDialog({
         title: h.kind === 'car' ? 'ביטול חיוב רכב' : 'ביטול חיוב מלון',
         text: `לבטל את החיוב של ${h.name}? ההוצאה תימחק${WALLET_KEY[h.payment] ? ' והסכום יוחזר ליתרת ' + WALLET_NAME[WALLET_KEY[h.payment]] : ''}.`,
         okLabel: 'בטל חיוב', danger: true,
         onOk: () => {
           const exp = appData.expenses.find(e => e.hotelId === id);
-          if (exp) removeExpenseRecord(exp);
+          if (exp) { if (!removeExpenseRecord(exp)) { deleteLocked(exp); return; } }
           else { h.paid = false; h.finalPrice = null; }
           delete h.payment;
           saveData();
@@ -3546,8 +3609,15 @@
       let end = dates[dates.length - 1];
       // a flight home (a flight on or after the last hotel checkout) closes the trip: spending after it is "after the trip"
       const lastOut = appData.hotels.map(h => h.checkOut).filter(d => ISO_DATE.test(d || '')).sort().pop() || '';
-      const homeFlight = appData.reservations.some(r => r.kind === 'flight' && ISO_DATE.test(r.date || '') && r.date >= lastOut && r.date >= dates[0] && r.date > dates[0]);
-      if (homeFlight) return { start: dates[0], end, fromBookings: true, closed: true };
+      const homeFlights = appData.reservations.filter(r => r.kind === 'flight' && ISO_DATE.test(r.date || '') && r.date >= lastOut && r.date >= dates[0] && r.date > dates[0]);
+      if (homeFlights.length) {
+        // the trip ends on the day the flight home takes off: its landing day (e.g. a taxi home from the airport) is "after the trip"
+        const kept = [];
+        appData.hotels.forEach(h => { if (ISO_DATE.test(h.checkIn || '')) kept.push(h.checkIn); if (ISO_DATE.test(h.checkOut || '')) kept.push(h.checkOut); });
+        appData.reservations.forEach(r => [r.date, homeFlights.includes(r) ? '' : r.arrivalDate, r.returnDate].forEach(d => { if (ISO_DATE.test(d || '')) kept.push(d); }));
+        end = kept.sort().pop() || end;
+        return { start: dates[0], end, fromBookings: true, closed: true };
+      }
       const lastDaily = dailyDays[dailyDays.length - 1];
       if (lastDaily && lastDaily > end) end = lastDaily;   // no flight home booked: spending after the last booking is still the trip
       return { start: dates[0], end, fromBookings: true };
@@ -3594,7 +3664,7 @@
       if (D.total > 0) {
         const over = budget && D.avg > budget;
         h += `<div class="dl-stats">` +
-          `<div class="dl-stat"><span class="dl-stat-k">${D.ended ? 'בטיול' : 'בטיול עד היום'}</span><span class="dl-stat-v">${num(ils(D.total))}</span><span class="dl-stat-s">${num(D.days.length)} ימים</span></div>` +
+          `<div class="dl-stat"><span class="dl-stat-k">${D.ended ? 'בטיול' : 'בטיול עד היום'}</span><span class="dl-stat-v">${num(ils(D.total))}</span><span class="dl-stat-s">${D.days.length === 1 ? 'יום אחד' : `${num(D.days.length)} ימים`}</span></div>` +
           `<div class="dl-stat"><span class="dl-stat-k">ממוצע ליום</span><span class="dl-stat-v">${num(ils(D.avg))}</span>${budget ? `<span class="dl-stat-s ${over ? 'dl-over' : 'dl-good'}">${over ? '▲ מעל התקציב' : '✓ בתקציב'}</span>` : ''}</div>` +
           `<button type="button" class="dl-stat" data-jump="${top.d}"><span class="dl-stat-k">היום הגבוה</span><span class="dl-stat-v">${num(ils(top.total))}</span><span class="dl-stat-s">${num(ddmm(top.d))} · יום ${wd(top.d)}</span></button>` +
           `</div>`;
@@ -3611,7 +3681,7 @@
         const fb = futItems.reduce((t, f) => t + f.items.filter(x => x.booking).reduce((a, x) => a + x.ils, 0), 0);
         const nb = futItems.reduce((t, f) => t + f.items.filter(x => x.booking).length, 0), isOpen = dayListOpen.has('future');
         h += `<li class="dl-item dl-group${isOpen ? ' dl-open' : ''}"><button type="button" class="dl-row" data-key="future" aria-expanded="${isOpen}">` +
-          `<span class="dl-gicon" aria-hidden="true">🗓️</span><span class="dl-gtxt"><b>עוד ${num(D.future.length)} ימים בטיול</b><small>${nb ? nb + ' הזמנות ששולמו' : 'אין הזמנות ששולמו'}</small></span>` +
+          `<span class="dl-gicon" aria-hidden="true">🗓️</span><span class="dl-gtxt"><b>${D.future.length === 1 ? 'עוד יום אחד בטיול' : `עוד ${num(D.future.length)} ימים בטיול`}</b><small>${nb ? heN(nb, 'הזמנה אחת ששולמה', 'הזמנות ששולמו') : 'אין הזמנות ששולמו'}</small></span>` +
           `<span class="dl-amt">${fb ? num(ils(fb)) : ''}</span>${chev}</button>` +
           `<div class="dl-detail"${isOpen ? '' : ' hidden'}><ul class="dl-fut">` +
           (futItems.length ? futItems.map(f => `<li class="dl-fday"><span><span class="dl-dd">${num(ddmm(f.d))}</span><span class="dl-wd">${wd(f.d)}</span></span><span class="dl-fitems">` +
@@ -3641,7 +3711,7 @@
         if (!list.length) return '';
         const ps = list.reduce((t, x) => t + x.ils, 0), isOpen = dayListOpen.has(key);
         return `<li class="dl-item dl-group${isOpen ? ' dl-open' : ''}"><button type="button" class="dl-row" data-key="${key}" aria-expanded="${isOpen}">` +
-          `<span class="dl-gicon" aria-hidden="true">${gicon}</span><span class="dl-gtxt"><b>${title}</b><small>${num(list.length)} רכישות · ${num(ddmm(list[0].d))}–${num(ddmm(list[list.length - 1].d))}</small></span>` +
+          `<span class="dl-gicon" aria-hidden="true">${gicon}</span><span class="dl-gtxt"><b>${title}</b><small>${list.length === 1 ? 'רכישה אחת' : `${num(list.length)} רכישות`} · ${num(ddmm(list[0].d))}–${num(ddmm(list[list.length - 1].d))}</small></span>` +
           `<span class="dl-amt">${num(ils(ps))}</span>${chev}</button>` +
           `<div class="dl-detail"${isOpen ? '' : ' hidden'}><ul class="dl-fut">` +
           list.slice().reverse().map(x => `<li class="dl-fday"><span><span class="dl-dd">${num(ddmm(x.d))}</span></span><span class="dl-fitems"><span class="dl-fitem"><span class="dl-note">${icon(x.cat)} ${escapeHtml(x.e.note || x.cat)}</span>${num(ils(x.ils))}</span></span></li>`).join('') +
@@ -3730,13 +3800,13 @@
       return { items, trip, pre, byCur, total: sum(items), tripIls: sum(trip), preIls: sum(pre), shared: sh, bill, billed, due, billedIls: sum(billed), dueIls: sum(due),
         theirIls: sh.reduce((t, x) => t + x.theirIls, 0), theirBackIls: sh.filter(x => x.back).reduce((t, x) => t + x.theirIls, 0) };
     }
-    // "· חויבו" / "· 3 חויבו · 2 יחויבו ב-02/12" / "· יחויבו ב-02/12"
+    // "· חויבו" / "· 3 חויבו · 2 יחויבו ב-02/12" / "· אחד חויב · 8 יחויבו ב-02/12" / "· יחויבו ב-02/12"
     function billNote(list, bill) {
       if (!list.length) return '';
       const b = list.filter(x => x.billed).length, n = list.length - b, nx = ddmm(bill.next);
       if (!n) return ` · ${b === 1 ? 'חויב' : 'חויבו'} עד ${ddmm(bill.last)}`;
       if (!b) return ` · ${n === 1 ? 'יחויב' : 'יחויבו'} ב-${nx}`;
-      return ` · ${b} חויבו · ${n} ${n === 1 ? 'יחויב' : 'יחויבו'} ב-${nx}`;
+      return ` · ${b === 1 ? 'אחד חויב' : `${b} חויבו`} · ${n === 1 ? 'אחד יחויב' : `${n} יחויבו`} ב-${nx}`;
     }
     // per charge: the other couple's half is never "paid back" on its own; it goes into the netted קיזוזים balance
     const backTxt = how => how === 'cash' ? 'החשבון נסגר במזומן' : how === 'bit' ? 'החשבון נסגר בביט' : 'נכנס לקיזוזים';
@@ -3801,7 +3871,7 @@
         .reduce((t, h) => t + Math.max(0, nightsBetween(h.checkIn, h.checkOut)), 0);
       const avgLine = cat => {
         if (cat === REFUND_CAT) return '';   // no daily average for refunds themselves (they already lower the trip's average)
-        if (cat === 'מלון') return nights ? `ממוצע ללילה: ${ilsStr(byCat[cat].ils / nights, 0)} · ${nights} לילות` : '';
+        if (cat === 'מלון') return nights ? `ממוצע ללילה: ${ilsStr(byCat[cat].ils / nights, 0)} · ${heN(nights, 'לילה אחד', 'לילות')}` : '';
         if (!nDays || !dailyCat[cat]) return '';
         // say what the average is built from, so it is never read as "the total above ÷ days"
         const base = dailyCat[cat], left = byCat[cat].ils - base;
@@ -4167,6 +4237,7 @@
       const r = appData.reservations.find(x => x.id === id);
       if (!r) return;
       const exp = appData.expenses.find(e => e.resId === id);
+      if (exp && !exp.linkedByUser && deleteLocked(exp)) return;
       let text = `למחוק את "${r.name}" (${reservationDateLabel(r.date).top})?`;
       const cashBack = (exp ? shareParts(exp) : []).map(p => appData.splits.find(x => x.id === p.splitId)).filter(sp => sp && sp.settled && sp.settled.viaExpense && sp.settled.how === 'cash');
       if (exp && exp.linkedByUser) text += ` ההוצאה "${exp.note || exp.category}" שקישרתם אליה תישאר ברשימת ההוצאות.`;
@@ -4176,7 +4247,7 @@
         title: 'מחיקת הזמנה', text, okLabel: 'מחק', danger: true,
         onOk: () => {
           if (exp && exp.linkedByUser) { delete exp.resId; delete exp.linkedByUser; }   // your own expense stays, just unlinked
-          else if (exp) removeExpenseRecord(exp);
+          else if (exp && !removeExpenseRecord(exp) && appData.expenses.includes(exp)) { deleteLocked(exp); return; }
           appData.reservations = appData.reservations.filter(x => x.id !== id);
           saveData();
         }
@@ -4336,6 +4407,10 @@
       ov.querySelector('[data-act=no]').onclick = () => { ov.remove(); r.notDup = [...(r.notDup || []), mine.id]; saveData(); };
       ov.querySelector('[data-act=yes]').onclick = () => {
         ov.remove();
+        if (auto.shared && !mine.shared) {   // the closed parts move to your expense: it must still be bigger than them
+          const why = shareLockBlock(auto, shareStateOf(auto), mine.amount, mine.currency);
+          if (why) { lockNotice(why.replace('הסכום חייב', 'הסכום שהזנתם חייב')); return; }
+        } else if (auto.shared && deleteLocked(auto)) return;
         let moveShare = null;
         if (auto.shared && !mine.shared) {   // every party's entry moves to the expense you keep
           moveShare = shareStateOf(auto);
@@ -4862,7 +4937,7 @@ Rules:
       if (!(hotels + cars + flights + acts)) { showMsg('bk-msg', 'לא נוסף דבר (ההזמנות כבר קיימות)', 'warn'); return; }
       saveData();
       document.getElementById('bk-paste').value = '';
-      const parts = [hotels && `${hotels} מלונות`, flights && `${flights} טיסות`, cars && `${cars} השכרות רכב`, acts && `${acts} הזמנות נוספות`].filter(Boolean).join(', ');
+      const parts = [hotels && heN(hotels, 'מלון אחד', 'מלונות'), flights && heN(flights, 'טיסה אחת', 'טיסות'), cars && heN(cars, 'השכרת רכב אחת', 'השכרות רכב'), acts && heN(acts, 'הזמנה נוספת אחת', 'הזמנות נוספות')].filter(Boolean).join(', ');
       showMsg('bk-msg', `נוספו ${parts}.${expenses ? ` ${expenses} נרשמו כהוצאה ששולמה מראש.` : ''}`);
     }
 
@@ -4952,6 +5027,7 @@ Rules:
         <input type="time" class="text-input" data-el="time" style="direction:ltr; margin-top:8px;" value="${isNaN(d) ? '' : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')}">
         ${e.hotelId ? '<p style="font-size:0.75rem;">ההוצאה מקושרת למלון: הסכום הסופי של המלון יתעדכן בהתאם.</p>' : ''}
         ${canShare ? '<div class="share-box" data-el="share" style="margin-top:12px;"></div>' : ''}
+        <p class="share-lock-warn" data-el="lockmsg" role="alert" style="display:none; color:var(--accent-red); font-size:0.8rem; margin:10px 0 0;"></p>
         <div class="dialog-actions">
           <button class="primary-btn btn-secondary" data-act="cancel">ביטול</button>
           <button class="primary-btn" data-act="ok">שמור</button>
@@ -5000,6 +5076,11 @@ Rules:
         if (!ISO_DATE.test(day) || day > maxDay) { markBad(q('date')); showToast(ISO_DATE.test(day) ? `התאריך אחרי סוף הטיול (${ddmm(maxDay)})` : 'נא לבחור תאריך', 'error'); return; }
         if (!appData.expenses.includes(e)) { ov.remove(); return; }
         if (canShare && !refund && shareMissing(st)) { q('share').scrollIntoView({ block: 'center' }); return; }
+        // a part already closed in "סגירת חשבון" must stay as paid: block the change (nothing is touched) and say what to do
+        if (e.shared && (refund || canShare)) {
+          const why = shareLockBlock(e, refund ? null : st, refund ? -amt : amt, e.currency);
+          if (why) { if (!refund && st.on) markBad(q('amt')); q('lockmsg').textContent = '🔒 ' + why; q('lockmsg').style.display = ''; q('lockmsg').scrollIntoView({ block: 'center' }); return; }
+        }
         // undo the old payment, then apply the new one: wallets stay exact even when amount, method or the sign (refund ↔ expense) changed
         const oldKey = WALLET_KEY[e.payment];
         if (oldKey) { const w = wallet(e.currency); w[oldKey] = Math.round((w[oldKey] + e.amount) * 1e6) / 1e6; }
@@ -5197,10 +5278,11 @@ Rules:
       f.value = t.value; t.value = v; convFromTouched = true; renderConverter();
     }
 
-    // ---------- Backups: 7 daily internal copies + a reminder to save a real file ----------
+    // ---------- Backups: daily internal copies (SNAP_MAX_DAYS) + a reminder to save a real file ----------
     const SNAP_KEY = 'japanTrackerSnapshots_v1';
-    const SNAP_MAX_DAYS = 7;
-    const BACKUP_REMIND_MS = 24 * 60 * 60 * 1000;
+    const SNAP_MAX_DAYS = 2;
+    const SNAP_LIST_MAX = 2;   // the restore list shows at most 2 copies: the newest ones, daily or safety
+    const BACKUP_REMIND_MS = 48 * 60 * 60 * 1000;   // remind every 48 hours, and only when something changed since the last backup file
     let backupSnoozed = false;
 
     const hasUserData = () => appData.expenses.length > 0 || appData.splits.length > 0 || appData.reservations.length > 0 ||
@@ -5221,6 +5303,13 @@ Rules:
         catch (e) { if (snaps.days.length <= 1) return false; snaps.days.pop(); } // storage full: drop the oldest copy
       }
     }
+    // the internal copy could not be kept (storage full): say it once per session, never silently
+    let snapWarned = false;
+    function warnSnapFail() {
+      if (snapWarned) return;
+      snapWarned = true;
+      showToast('⚠️ אין מספיק מקום במכשיר לעותק הפנימי של הנתונים. שמרו קובץ גיבוי (⚙️ הגדרות ← ייצוא), ואפשר לפנות מקום במחיקת עותק ישן מ"טיולים קודמים".', 'error');
+    }
     // Earlier trips: a full copy of each trip, kept inside the app (not only 7 days), taken when a new trip starts,
     // or before a backup / an older trip replaces the current one
     const TRIPS_KEY = 'japanTrackerTrips_v1';
@@ -5230,21 +5319,62 @@ Rules:
       return [];
     }
     function writeTrips(list) {
+      const dropped = [];
       for (;;) {
-        try { localStorage.setItem(TRIPS_KEY, JSON.stringify(list)); return true; }
-        catch (e) { if (list.length <= 1) return false; list.pop(); }   // storage full: drop the oldest trip
+        try {
+          localStorage.setItem(TRIPS_KEY, JSON.stringify(list));
+          if (dropped.length) showToast(`⚠️ כדי לפנות מקום נמחק מהאפליקציה העותק של ${dropped.map(t => '"' + t.title + '"').join(', ')}. קבצי גיבוי שהורדתם לא נמחקים.`, 'error');
+          return true;
+        }
+        catch (e) { if (list.length <= 1) return false; dropped.push(list.pop()); }   // storage full: drop the oldest trip
       }
     }
-    const tripIdOf = () => tripTitle() + '|' + (tripRange().start || '');
+    // Each trip has its own id (settings.tripId), so two trips with the same name and first day are both kept.
+    // Trips saved before there was an id keep their old "title|start" id in the list: they still open, download and delete.
+    const newTripId = () => 'trip-' + newId();
+    const tripIdOf = () => appData.settings.tripId || (tripTitle() + '|' + (tripRange().start || ''));
+    // the ids inside a trip (expenses, settlements, bookings, added hotels) are random, so two different trips never share one,
+    // while copies of the same trip (an older backup, a copy in the list) do
+    const tripItemIds = d => [...(d.expenses || []), ...(d.splits || []), ...(d.reservations || []), ...(d.hotels || []).filter(h => !DEFAULT_HOTELS.some(x => x.id === (h && h.id)))]
+      .map(x => x && x.id).filter(Boolean);
+    // a trip from before trip ids: the id of its own copy in the list when there is one (so it is updated, not doubled), else a new id
+    function adoptTripId() {
+      const mine = new Set(tripItemIds(appData));
+      const same = mine.size ? readTrips().find(t => { try { return tripItemIds(JSON.parse(t.json)).some(id => mine.has(id)); } catch (e) { return false; } }) : null;
+      return same ? same.id : newTripId();
+    }
+    // true = a full copy of the current trip is in "טיולים קודמים" (or there is nothing to keep). Never shows anything:
+    // the callers stop and explain (archiveFailDialog) before any data is replaced.
     function archiveCurrentTrip() {
       if (!hasUserData()) return true;
+      if (!appData.settings.tripId) { appData.settings.tripId = adoptTripId(); persist(); }   // older data: gets its own id now, never another trip's
       const r = tripRange(), json = JSON.stringify(appData);
       const entry = { id: tripIdOf(), title: tripTitle(), slug: tripSlug(), start: r.start || '', end: r.end || '', at: new Date().toISOString(), info: snapInfo(json), json };
       const list = readTrips().filter(t => t.id !== entry.id);
       list.unshift(entry);
-      const ok = writeTrips(list) && readTrips().some(t => t.id === entry.id);
-      if (!ok) showToast('אין מספיק מקום לשמור עותק של הטיול באפליקציה. כדאי להוריד קובץ גיבוי.', 'error');
-      return ok;
+      return writeTrips(list) && readTrips().some(t => t.id === entry.id && t.json === json);
+    }
+    // no room for the in-app copy: nothing was changed. The backup file is the user's copy; free space and try again.
+    // onContinue (import only): shown as a second button that works only after ticking "I have a backup file"
+    function archiveFailDialog(what, onContinue) {
+      const ov = openDialog(`
+        <h3 style="color:var(--accent-red);">⚠️ אין מקום לשמור עותק של הטיול</h3>
+        <p>אין מספיק מקום באפליקציה לשמור עותק של "${escapeHtml(tripTitle())}" ב"טיולים קודמים", ולכן ${escapeHtml(what)} לא בוצע ושום דבר לא נמחק: הטיול נשאר כמו שהוא.</p>
+        <p>קובץ הגיבוי (בתיקיית ההורדות, Downloads) הוא העותק שלכם: ודאו שהוא שם, או הורידו אותו עכשיו. כדי לפנות מקום: ⚙️ הגדרות ← "טיולים קודמים" ← הורידו עותק ישן כקובץ (⬇️) ואז מחקו אותו (🗑️). אחר כך נסו שוב.</p>
+        <button class="primary-btn btn-secondary" data-act="bk" style="margin-top:0">📥 הורד גיבוי של הטיול הנוכחי</button>
+        ${onContinue ? `<label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-top:10px;"><input type="checkbox" data-el="sure"><span>יש לי קובץ גיבוי של "${escapeHtml(tripTitle())}". להמשיך בלי עותק באפליקציה.</span></label>` : ''}
+        <div class="dialog-actions">
+          ${onContinue ? '<button class="primary-btn btn-danger" data-act="go" disabled>המשך בכל זאת</button>' : ''}
+          <button class="primary-btn" data-act="ok">הבנתי</button>
+        </div>`);
+      ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
+      ov.querySelector('[data-act=bk]').onclick = () => exportData();
+      if (onContinue) {
+        const sure = ov.querySelector('[data-el=sure]'), go = ov.querySelector('[data-act=go]');
+        sure.onchange = () => { go.disabled = !sure.checked; };
+        go.onclick = () => { if (!sure.checked) return; ov.remove(); onContinue(); };
+      }
+      return ov;
     }
     function renderTripArchive() {
       const box = document.getElementById('trip-archive');
@@ -5267,7 +5397,8 @@ Rules:
         onOk: () => {
           let data;
           try { data = normalize(JSON.parse(t.json)); } catch (e) { showMsg('settings-msg', 'העותק פגום ולא ניתן לפתוח', 'error'); return; }
-          if (!archiveCurrentTrip()) return;
+          if (!archiveCurrentTrip()) { archiveFailDialog('פתיחת הטיול הקודם'); return; }
+          if (!data.settings.tripId) data.settings.tripId = t.id;   // an older copy: saving it again updates this same entry
           saveSafetyCopy('לפני פתיחת טיול קודם');
           appData = data; wallet(); saveData();
           showMsg('settings-msg', `${t.title} נפתח`);
@@ -5279,27 +5410,27 @@ Rules:
         onOk: () => { writeTrips(readTrips().filter(x => x.id !== id)); renderTripArchive(); } });
     }
 
-    // First time the app is opened each day: keep a copy of the data as it stands (newest first, 7 days)
+    // First time the app is opened each day: keep a copy of the data as it stands (newest first, 2 days)
     function takeDailySnapshot() {
       if (!hasUserData()) return;
       const snaps = readSnaps(), today = dayKey();
       if (snaps.days[0] && snaps.days[0].day === today) return;
       snaps.days.unshift({ day: today, at: new Date().toISOString(), json: JSON.stringify(appData) });
       snaps.days = snaps.days.slice(0, SNAP_MAX_DAYS);
-      writeSnaps(snaps);
+      if (!writeSnaps(snaps)) warnSnapFail();
     }
     // One extra copy taken just before something that replaces all data (import, restore, delete)
     function saveSafetyCopy(label) {
       if (!hasUserData()) return;
       const snaps = readSnaps();
       snaps.safety = { at: new Date().toISOString(), label, json: JSON.stringify(appData) };
-      writeSnaps(snaps);
+      if (!writeSnaps(snaps)) warnSnapFail();
     }
     function snapInfo(json) {
       try {
         const d = JSON.parse(json), cur = d.settings && DEFAULT_RATES[d.settings.currency] ? d.settings.currency : 'JPY';
         const w = (d.balances && d.balances[cur]) || {}, noLaya = (d.settings && d.settings.laya === false) || !layaOn();   // LAYA off: not named
-        return `${(d.expenses || []).length} הוצאות · ${(d.hotels || []).length} מלונות/רכב · ${(d.reservations || []).length} הזמנות · ${(d.splits || []).length} קיזוזים\nמזומן ${money(w.cash || 0, cur)} · ${noLaya ? '' : `LAYA ${money(w.laya || 0, cur)} · `}Suica ${money(w.suica || 0, cur)}`;
+        return `${heN((d.expenses || []).length, 'הוצאה אחת', 'הוצאות')} · ${heN((d.hotels || []).length, 'מלון/רכב אחד', 'מלונות/רכב')} · ${heN((d.reservations || []).length, 'הזמנה אחת', 'הזמנות')} · ${heN((d.splits || []).length, 'קיזוז אחד', 'קיזוזים')}\nמזומן ${money(w.cash || 0, cur)} · ${noLaya ? '' : `LAYA ${money(w.laya || 0, cur)} · `}Suica ${money(w.suica || 0, cur)}`;
       }
       catch (e) { return ''; }
     }
@@ -5328,8 +5459,16 @@ Rules:
       const t = appData.settings.lastBackup ? new Date(appData.settings.lastBackup).getTime() : NaN;
       return isNaN(t) ? Infinity : Date.now() - t;
     }
+    // fingerprint of the trip's money data: a reminder is needed only when it differs from the last backup file's
+    function dataPrint() {
+      const j = JSON.stringify([appData.expenses, appData.splits, appData.hotels, appData.reservations, appData.balances]);
+      let h = 5381; for (let i = 0; i < j.length; i++) h = ((h << 5) + h + j.charCodeAt(i)) | 0;
+      return (h >>> 0).toString(36) + '.' + j.length;
+    }
+    function changedSinceBackup() { return !appData.settings.backupPrint || appData.settings.backupPrint !== dataPrint(); }
     function markBackedUp() {
       appData.settings.lastBackup = new Date().toISOString();
+      appData.settings.backupPrint = dataPrint();
       persist();
       renderBackupUi();
     }
@@ -5344,7 +5483,7 @@ Rules:
       const banner = document.getElementById('backup-banner');
       if (!banner) return;
       const age = backupAgeMs();
-      const due = hasUserData() && age > BACKUP_REMIND_MS && !backupSnoozed;
+      const due = hasUserData() && age > BACKUP_REMIND_MS && changedSinceBackup() && !backupSnoozed;
       banner.classList.toggle('show', due);
       if (due) {
         document.getElementById('backup-banner-text').textContent = age === Infinity
@@ -5355,9 +5494,10 @@ Rules:
       if (!st) return;
       const snaps = readSnaps();
       st.textContent = (age === Infinity ? '📄 גיבוי לקובץ: עדיין לא בוצע' : `📄 גיבוי לקובץ אחרון: ${dateLabel(appData.settings.lastBackup)}`) +
-        `\n🗂️ עותקים פנימיים: ${snaps.days.length} (עד ${SNAP_MAX_DAYS} ימים אחרונים)`;
-      const rows = snaps.days.map(d => ({ id: d.day, title: dateLabel(d.at), sub: snapInfo(d.json) }));
-      if (snaps.safety) rows.push({ id: 'safety', title: `${snaps.safety.label} · ${dateLabel(snaps.safety.at)}`, sub: snapInfo(snaps.safety.json) });
+        `\n🗂️ עותקים לשחזור: עד ${SNAP_LIST_MAX} האחרונים`;
+      let rows = snaps.days.map(d => ({ id: d.day, at: d.at, title: dateLabel(d.at), sub: snapInfo(d.json) }));
+      if (snaps.safety) rows.push({ id: 'safety', at: snaps.safety.at, title: `${snaps.safety.label} · ${dateLabel(snaps.safety.at)}`, sub: snapInfo(snaps.safety.json) });
+      rows = rows.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, SNAP_LIST_MAX);   // newest first, 2 at most
       document.getElementById('snapshot-list').innerHTML = rows.length
         ? rows.map(r => `<div class="snap-row"><div>${escapeHtml(r.title)}<small>${escapeHtml(r.sub)}</small></div><button onclick="restoreSnapshot('${escapeHtml(r.id)}')">שחזר</button></div>`).join('')
         : '<p style="font-size:0.8rem;color:var(--text-muted);">עותק ראשון יישמר ביום הבא שתפתח את האפליקציה עם נתונים.</p>';
@@ -5414,7 +5554,7 @@ Rules:
       const st = data.settings || {}, code = st.currency || 'JPY';
       const custom = (!st.tripNameAuto && st.tripName ? st.tripName : '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       const base = /[A-Za-z]/.test(custom) ? custom : (TRIP_EN[code] || code);
-      let y = st.tripYear;
+      let y = data === appData ? tripYear() : st.tripYear;   // the current trip: the same year as its title
       if (!y) { const f = (data.hotels || []).map(h => h.checkIn).filter(Boolean).sort()[0]; y = f ? f.slice(0, 4) : ''; }
       return (y && !String(base).includes(String(y)) ? `${base}-${y}` : base).slice(0, 40);
     }
@@ -5479,7 +5619,7 @@ Rules:
           const grp = isGroup(), netL = CR.shared.length && !isSolo() ? splitNetLines() : [];
           rows.push(crRow('סה"כ חיובי אשראי (חיוב מלא)', CR.items, CR.shared.length && !isSolo() ? `מזה החלק של ${othersLabel(sharedNames(CR.shared.map(x => x.e)))} ${num(CR.theirIls)} ₪ (נכנס לקיזוזים)` + (grp && netL.length ? '' : ` · מאזן הקיזוזים: ${netL.map(n => n.text).join(', ') || 'מאוזן'}`) : ''));
           // a group: one ⚖️ row per party (what each one owes, netted over everything, as in the קיזוזים tab)
-          if (grp) netL.forEach(n => rows.push(['סיכום', '', '', `⚖️ מאזן הקיזוזים – ${n.who}`, '', '', '', '', '', '', n.owesMe ? 'חייבים לי' : 'אני חייב', n.text]));
+          if (grp) netL.forEach(n => rows.push(['סיכום', '', '', `⚖️ מאזן הקיזוזים – ${n.who}`, '', '', '', '', '', '', n.owesMe ? 'חייבים לכם' : 'אתם חייבים', n.text]));
           rows.push(crRow('חיובי אשראי בזמן הטיול', CR.trip));
           if (CR.pre.length) rows.push(crRow('חיובי אשראי לפני הטיול', CR.pre, billNote(CR.pre, CR.bill).replace(/^ · /, '')));
           if (CR.billed.length && CR.due.length) rows.push(crRow(`חיובי אשראי שיחויבו ב-${ddmm(CR.bill.next)}`, CR.due, 'עוד לא חויבו'));
@@ -5508,7 +5648,7 @@ Rules:
         const nights = h.checkIn && h.checkOut ? nightsBetween(h.checkIn, h.checkOut) : '';
         rows.push([car ? 'השכרת רכב' : 'מלון', h.checkIn || '', h.checkOut || '', h.name, car ? 'תחבורה' : 'מלון', h.paid ? (h.payment || '') : '', amount, h.currency,
           ...(h.paid && hotelExp(h) ? convE(hotelExp(h), amount) : conv(amount, h.currency, h.paid ? h.payment : '')), h.paid ? 'חויב' : 'ממתין לחיוב',   // charged: the charge's own rate; waiting: an estimate at today's rate
-          [car ? hotelDates(h) : (nights ? `${nights} לילות` : (h.dates || '')), h.basePrice ? `הזמנה מקורית ${h.basePrice} ${h.currency}` : '', h.confirmation ? `אישור ${h.confirmation}` : ''].filter(Boolean).join(' · ')]);
+          [car ? hotelDates(h) : (nights ? heN(nights, 'לילה אחד', 'לילות') : (h.dates || '')), h.basePrice ? `הזמנה מקורית ${h.basePrice} ${h.currency}` : '', h.confirmation ? `אישור ${h.confirmation}` : ''].filter(Boolean).join(' · ')]);
       });
       appData.reservations.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name, 'he')).forEach(r => {
         rows.push([r.kind === 'flight' ? 'טיסה' : r.kind === 'car' ? 'השכרת רכב' : 'הזמנה', r.date + (r.time ? ' ' + r.time : ''), r.arrivalDate ? r.arrivalDate + (r.arrivalTime ? ' ' + r.arrivalTime : '') : r.returnDate ? r.returnDate + (r.returnTime ? ' ' + r.returnTime : '') : '', r.name, '', '',
@@ -5517,7 +5657,7 @@ Rules:
       (isSolo() ? [] : appData.splits).slice().sort((a, b) => (a.date || '') < (b.date || '') ? -1 : 1).forEach(x => {   // solo: no settlement rows
         used.add(x.currency);
         rows.push(['קיזוז', localDateTime(x.date), '', x.note, x.category, '', x.amount, x.currency, ...conv(x.amount, x.currency, ''),
-          x.amount > 0 ? 'חייבים לי' : 'אני חייב', `אדם: ${x.person}` + (x.settled ? ` · נסגר ${x.settled.how === 'cash' ? 'במזומן' : 'בביט / פייבוקס'} ${x.settled.date}` : '')]);
+          x.amount > 0 ? 'חייבים לכם' : 'אתם חייבים', `אדם: ${x.person}` + (x.settled ? ` · נסגר ${x.settled.how === 'cash' ? 'במזומן' : 'בביט / פייבוקס'} ${x.settled.date}` : '')]);
       });
       Object.entries(appData.balances).forEach(([cur, w]) => {
         [['מזומן', w.cash], ...(layaOn() ? [['LAYA', w.laya]] : []), ['Suica', w.suica]].forEach(([name, val]) => {
@@ -5545,7 +5685,7 @@ Rules:
       // 💳 what the credit card bill will show (full charges, shared ones with the other couple's half noted)
       const CR = creditData();
       const creditSec = !CR.items.length ? '' : `<section class="card page"><h2>💳 חיובי אשראי</h2>
-<div class="sub">סה"כ ≈ <b>${esc(ilsStr(CR.total, 0))}</b> · ${esc(Object.entries(CR.byCur).map(([c, v]) => money(v, c)).join(' + '))} · ${CR.items.length} חיובים · כולל עמלת אשראי, לפי השער</div>
+<div class="sub">סה"כ ≈ <b>${esc(ilsStr(CR.total, 0))}</b> · ${esc(Object.entries(CR.byCur).map(([c, v]) => money(v, c)).join(' + '))} · ${heN(CR.items.length, 'חיוב אחד', 'חיובים')} · כולל עמלת אשראי, לפי השער</div>
 <div class="sub">בזמן הטיול ${esc(ilsStr(CR.tripIls, 0))}${CR.pre.length ? ` · לפני הטיול ${esc(ilsStr(CR.preIls, 0))}${esc(billNote(CR.pre, CR.bill))}` : ''}${CR.billed.length && CR.due.length ? ` · יחויב ב-${esc(ddmm(CR.bill.next))}: ${esc(ilsStr(CR.dueIls, 0))}` : ''}${CR.shared.length && !isSolo() ? ` · מזה החלק של ${esc(othersLabel(sharedNames(CR.shared.map(x => x.e))))} ${esc(ilsStr(CR.theirIls, 0))} (נכנס לקיזוזים)` : ''}</div>${CR.shared.length && !isSolo() ? (isGroup() && splitNetLines().length ? splitNetLines().map(n => `<div class="sub">⚖️ מאזן הקיזוזים: ${esc(n.text)}</div>`).join('')   // a group: one line per party
   : `<div class="sub">⚖️ מאזן הקיזוזים: ${esc(splitNetLines().map(n => n.text).join(' · ') || 'מאוזן ✔️')}</div>`) : ''}
 <div class="tw"><table class="items"><tr><th>תאריך</th><th>תיאור</th><th class="amt">חיוב</th></tr>${CR.items.map(x => `<tr${x.pre ? ' class="muted"' : ''}><td>${esc(x.d ? ddmm(x.d) : '')}</td><td>${esc((CAT_ICONS[x.e.category] || '') + ' ' + (x.e.note || x.e.category))}${isRefund(x.e) ? ' <span class="ils">· ↩️ זיכוי לכרטיס</span>' : ''}${x.pre ? ' <span class="ils">· לפני הטיול</span>' : ''}${x.billed ? ' <span class="ils">· ✓ חויב</span>' : ''}${x.their && !isSolo() ? `<div class="ils">🤝 ${esc(theirPartOf(x.e))} ${esc(money(x.their, x.e.currency))} · ${backTxt(x.back)}</div>` : ''}</td><td class="amt">${esc(money(x.e.amount, x.e.currency))}${x.e.currency === 'ILS' ? '' : ` <span class="ils">(${esc(ilsStr(x.ils, 0))})</span>`}</td></tr>`).join('')}</table></div>
@@ -5571,7 +5711,7 @@ Rules:
       const gross = SUMMARY_CATS.reduce((t, c) => t + byCat[c].ils, 0);   // spend before refunds: the donut and the % column
       const avgOf = c => {
         if (c === REFUND_CAT) return '—';
-        if (c === 'מלון') return nights ? `<b>${esc(ilsStr(byCat[c].ils / nights, 0))} ללילה</b><small>${nights} לילות</small>` : '—';
+        if (c === 'מלון') return nights ? `<b>${esc(ilsStr(byCat[c].ils / nights, 0))} ללילה</b><small>${heN(nights, 'לילה אחד', 'לילות')}</small>` : '—';
         const base = dailyCat[c] || 0;
         if (!D.days.length || !base) return '—';
         const left = byCat[c].ils - base, book = bookCat[c] || 0, other = left - book;
@@ -5611,7 +5751,7 @@ Rules:
           <div class="day-h"><span class="dn">${i + 1}</span><b>${esc(dlab(d.d))}</b>${d.d === today ? '<span class="chip">היום</span>' : ''}<span class="dt">${d.total ? esc(ilsStr(d.total, 0)) : '—'}</span></div>
           ${d.total ? `<div class="bar"><span style="width:${(Math.max(0, d.total) / scale * 100).toFixed(1)}%">${segs}</span></div>` : ''}
           ${details ? (rows ? `<table class="items">${rows}</table>` : '<div class="none">אין הוצאות</div>')
-                    : (catLine ? `<div class="cats">${catLine}<span class="sub">${n} הוצאות</span></div>` : '<div class="none">אין הוצאות</div>')}
+                    : (catLine ? `<div class="cats">${catLine}<span class="sub">${heN(n, 'הוצאה אחת', 'הוצאות')}</span></div>` : '<div class="none">אין הוצאות</div>')}
         </div>`;
       }).join('');
       const preIls = D.preTrip.reduce((t, x) => t + x.ils, 0);
@@ -5736,8 +5876,8 @@ a{text-decoration:none}
 <section class="card"><h2>📊 סיכום</h2>
 <div class="kpis">
 ${kpi('סה"כ הוצאות', esc(ilsStr(total, 0)), nRefunds ? 'כולל הזמנות · אחרי זיכויים' : 'כולל הזמנות')}
-${kpi('ממוצע ליום בטיול', esc(ilsStr(D.avg, 0)), `${D.days.length} ימים · בלי הזמנות`)}
-${kpi('הזמנות', esc(ilsStr(bookTotal, 0)), `${D.bookings.length} חיובים`)}
+${kpi('ממוצע ליום בטיול', esc(ilsStr(D.avg, 0)), `${heN(D.days.length, 'יום אחד', 'ימים')} · בלי הזמנות`)}
+${kpi('הזמנות', esc(ilsStr(bookTotal, 0)), heN(D.bookings.length, 'חיוב אחד', 'חיובים'))}
 ${kpi('יתרות', esc(money(w.cash, code)), [layaOn() ? `LAYA ${esc(money(w.laya, code))}` : '', code === 'JPY' ? `Suica ${esc(money(w.suica, code))}` : ''].filter(Boolean).join(' · '))}
 </div>
 ${gross > 0 || nRefunds ? `<div class="sumgrid">${donut}<table class="cats"><tr><th>קטגוריה</th><th class="amt">סכום</th><th class="amt">₪</th><th class="c">%</th><th>ממוצע</th></tr>${catRows}</table></div>
@@ -5745,8 +5885,8 @@ ${gross > 0 || nRefunds ? `<div class="sumgrid">${donut}<table class="cats"><tr>
 </section>
 
 ${opts && opts.exec ? '' : `<section class="card page"><h2>📅 יום אחר יום</h2>
-${preRows ? `<h3>🧾 לפני הטיול</h3><table class="items">${preRows}</table>` : D.preTrip.length ? `<h3>🧾 לפני הטיול</h3><div class="sub">${D.preTrip.length} הוצאות · ${esc(ilsStr(preIls, 0))}</div>` : ''}
-${dayBlocks || '<div class="note">הטיול עוד לא התחיל.</div>'}${postRows ? `<h3>🏠 אחרי הטיול</h3><table class="items">${postRows}</table>` : D.afterTrip.length ? `<h3>🏠 אחרי הטיול</h3><div class="sub">${D.afterTrip.length} הוצאות · ${esc(ilsStr(postIls, 0))}</div>` : ''}
+${preRows ? `<h3>🧾 לפני הטיול</h3><table class="items">${preRows}</table>` : D.preTrip.length ? `<h3>🧾 לפני הטיול</h3><div class="sub">${heN(D.preTrip.length, 'הוצאה אחת', 'הוצאות')} · ${esc(ilsStr(preIls, 0))}</div>` : ''}
+${dayBlocks || '<div class="note">הטיול עוד לא התחיל.</div>'}${postRows ? `<h3>🏠 אחרי הטיול</h3><table class="items">${postRows}</table>` : D.afterTrip.length ? `<h3>🏠 אחרי הטיול</h3><div class="sub">${heN(D.afterTrip.length, 'הוצאה אחת', 'הוצאות')} · ${esc(ilsStr(postIls, 0))}</div>` : ''}
 </section>`}
 
 <section class="card${opts && opts.exec ? '' : ' page'}"><h2>🏨 הזמנות</h2>
@@ -5820,10 +5960,14 @@ ${opts && opts.exec ? '' : creditSec}
         try { data = normalize(parsed); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
         confirmDialog({
           title: 'ייבוא גיבוי',
-          text: `הגיבוי מכיל ${data.expenses.length} הוצאות, ${data.hotels.length} מלונות, ${data.reservations.length} הזמנות ו-${data.splits.length} קיזוזים. הנתונים הנוכחיים יוחלפו. להמשיך?`,
+          text: `הגיבוי מכיל ${heN(data.expenses.length, 'הוצאה אחת', 'הוצאות')}, ${heN(data.hotels.length, 'מלון אחד', 'מלונות')}, ${heN(data.reservations.length, 'הזמנה אחת', 'הזמנות')} ו${data.splits.length === 1 ? 'קיזוז אחד' : `-${data.splits.length} קיזוזים`}. הנתונים הנוכחיים יוחלפו. להמשיך?`,
           okLabel: 'ייבא',
           onOk: () => {
-            archiveCurrentTrip();
+            if (!archiveCurrentTrip()) { archiveFailDialog('הייבוא', doImport); return; }
+            doImport();
+          }
+        });
+        function doImport() {
             saveSafetyCopy('לפני ייבוא');
             const prev = appData;
             appData = data;
@@ -5832,8 +5976,7 @@ ${opts && opts.exec ? '' : creditSec}
             saveData();
             showMsg('settings-msg', 'הגיבוי יובא בהצלחה!');
             backfillDayRates({ force: true });   // older expenses in the backup without their day's rate: looked up when online
-          }
-        });
+        }
       };
       reader.readAsText(file);
     }
@@ -5901,7 +6044,7 @@ ${opts && opts.exec ? '' : creditSec}
       yearIn.value = new Date().getFullYear();
       const newTitle = () => {
         const code = curSel.value, y = parseInt(yearIn.value, 10);
-        return `${nameIn.value.trim() || autoTripName(code)} ${y >= 2000 && y <= 2100 ? y : new Date().getFullYear()}`;
+        return withYear(nameIn.value.trim() || autoTripName(code), y >= 2000 && y <= 2100 ? y : new Date().getFullYear());
       };
       const preview = () => {
         nameIn.placeholder = 'אוטומטי: ' + autoTripName(curSel.value);
@@ -5924,14 +6067,15 @@ ${opts && opts.exec ? '' : creditSec}
       q('[data-act="back3"]').onclick = () => show(2);
       q('[data-act="start"]').onclick = () => {
         const y = parseInt(yearIn.value, 10);
-        startNewTrip({ currency: curSel.value, name: nameIn.value.trim(), year: y >= 2000 && y <= 2100 ? y : new Date().getFullYear(), mode: modePick });
         ov.remove();
+        startNewTrip({ currency: curSel.value, name: nameIn.value.trim(), year: y >= 2000 && y <= 2100 ? y : new Date().getFullYear(), mode: modePick });
       };
     }
 
     function startNewTrip({ currency, name, year, solo, mode }) {
       if (!DEFAULT_RATES[currency]) currency = curCode();
-      archiveCurrentTrip();             // the finished trip stays in "טיולים קודמים"
+      // the finished trip stays in "טיולים קודמים": no room for that copy → stop before anything is cleared
+      if (!archiveCurrentTrip()) { archiveFailDialog('התחלת הטיול החדש'); return false; }
       saveSafetyCopy('לפני טיול חדש');
       const st = appData.settings;
       // trip data starts empty
@@ -5952,6 +6096,7 @@ ${opts && opts.exec ? '' : creditSec}
       st.tripName = (name || '').slice(0, 40);
       st.tripNameAuto = !st.tripName;
       st.tripYear = year;
+      st.tripId = newTripId();           // a new trip, a new id (never the same entry as the trip before it)
       st.laya = false;                   // a new trip starts without LAYA (switched on in Settings when there is a card)
       if (typeof solo === 'boolean' && !mode) mode = solo ? 'solo' : 'pair';   // older callers pass solo
       if (MODE_BTNS.some(x => x[0] === mode)) { st.mode = mode; st.solo = mode === 'solo'; }
@@ -6287,7 +6432,7 @@ ${opts && opts.exec ? '' : creditSec}
     }
     function linkFromUrl(url) {
       const m = /#exp=([A-Za-z0-9_-]+)/.exec(url || '');
-      if (!m) return undefined;
+      if (!m) return /#exp=/.test(url || '') ? null : undefined;   // "#exp=" with nothing readable after it: a broken link, said so (and cleared)
       try {
         const x = linkDecode(m[1]);
         const a = Number(x.a);
