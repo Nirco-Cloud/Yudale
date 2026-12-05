@@ -44,7 +44,7 @@
   <style>
     /* Default: Light Mode */
     :root {
-      --c-food: #2a78d6; --c-shop: #eb6834; --c-trans: #1baf7a; --c-hotel: #eda100; --c-attr: #8b5cf6; --c-misc: #e87ba4;
+      --c-food: #2a78d6; --c-shop: #eb6834; --c-trans: #1baf7a; --c-hotel: #eda100; --c-attr: #8b5cf6; --c-misc: #e87ba4; --c-ins: #64748b;
       --t-cash: #1baf7a; --t-laya: #8b5cf6; --t-card: #2a78d6;
       --nick-gold: #b7791f;
       --bg-page: #f3f4f6;
@@ -71,7 +71,7 @@
     /* Dark Mode Overrides */
     @media (prefers-color-scheme: dark) {
       :root {
-        --c-food: #3987e5; --c-shop: #d95926; --c-trans: #199e70; --c-hotel: #c98500; --c-attr: #a78bfa; --c-misc: #d55181;
+        --c-food: #3987e5; --c-shop: #d95926; --c-trans: #199e70; --c-hotel: #c98500; --c-attr: #a78bfa; --c-misc: #d55181; --c-ins: #8391a7;
         --t-cash: #199e70; --t-laya: #8b5cf6; --t-card: #3987e5;
         --nick-gold: #f6c453;
         --bg-page: #0b0f19;
@@ -791,6 +791,7 @@
           <div class="chip-btn" data-val="תחבורה" onclick="selectChip('cat-grid', this)">🚄<br>תחבורה</div>
           <div class="chip-btn" data-val="אטרקציות" onclick="selectChip('cat-grid', this)">🎟️<br>אטרקציות</div>
           <div class="chip-btn" data-val="שונות" onclick="selectChip('cat-grid', this)">📦<br>שונות</div>
+          <div class="chip-btn" data-val="ביטוח ושירותים" onclick="selectChip('cat-grid', this)">🛡️<br>ביטוח ושירותים</div>
           <div class="chip-btn refund-chip" data-val="זיכוי" onclick="selectChip('cat-grid', this)">↩️<br>זיכוי</div>
         </div>
 
@@ -1089,7 +1090,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 68 · 02/12/2026 · d875e5</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 69 · 05/12/2026 · 67d4a8</span></div>
     </div>
 
   </div>
@@ -1194,7 +1195,7 @@
 
     const DEFAULT_HOTELS = [];
 
-    const CAT_ICONS = { 'אוכל': '🍜', 'קניות': '🛍️', 'תחבורה': '🚄', 'אטרקציות': '🎟️', 'שונות': '📦', 'מלון': '🏨', 'דלק': '⛽', 'זיכוי': '↩️' };
+    const CAT_ICONS = { 'אוכל': '🍜', 'קניות': '🛍️', 'תחבורה': '🚄', 'אטרקציות': '🎟️', 'שונות': '📦', 'מלון': '🏨', 'דלק': '⛽', 'ביטוח ושירותים': '🛡️', 'זיכוי': '↩️' };
     // Refund ("זיכוי", e.g. a tax-free refund): stored as an expense with a NEGATIVE amount and this category, always both.
     // Its payment method says where the money came back to: cash / LAYA / Suica go up, a card refund lowers the card charges, ביט touches no wallet.
     const REFUND_CAT = 'זיכוי';
@@ -1204,7 +1205,9 @@
     const REFUND_TO_TXT = { 'מזומן': 'למזומן', 'LAYA': 'ל-LAYA', 'Suica': 'ל-Suica', 'אשראי': 'לכרטיס האשראי', 'ביט': 'בביט / העברה' };
     const refundTo = payment => REFUND_TO_TXT[payment] || 'ל' + payment;
     const NEG_MSG = 'סכום במינוס נרשם רק כ-↩️ זיכוי: בחרו ↩️ זיכוי או הורידו את המינוס';
-    const SUMMARY_CATS = ['אוכל', 'קניות', 'תחבורה', 'מלון', 'אטרקציות', 'שונות'];
+    // 🛡️ ביטוח ושירותים: what is bought FOR the trip without a travel date (insurance, eSIM, visa, parking, lounge, baggage…)
+    const EXTRA_CAT = 'ביטוח ושירותים';
+    const SUMMARY_CATS = ['אוכל', 'קניות', 'תחבורה', 'מלון', 'אטרקציות', 'שונות', EXTRA_CAT];
 
     let appData = {};
     let selectedPerson = null;
@@ -3508,7 +3511,7 @@
     }
 
     // ---------- Dashboard (Summary tab): by category + per day, all in shekels ----------
-    const DASH_COLORS = { 'אוכל': 'var(--c-food)', 'קניות': 'var(--c-shop)', 'תחבורה': 'var(--c-trans)', 'מלון': 'var(--c-hotel)', 'אטרקציות': 'var(--c-attr)', 'שונות': 'var(--c-misc)', 'זיכוי': 'var(--accent-green)' };
+    const DASH_COLORS = { 'אוכל': 'var(--c-food)', 'קניות': 'var(--c-shop)', 'תחבורה': 'var(--c-trans)', 'מלון': 'var(--c-hotel)', 'אטרקציות': 'var(--c-attr)', 'שונות': 'var(--c-misc)', [EXTRA_CAT]: 'var(--c-ins)', 'זיכוי': 'var(--accent-green)' };
     // the category of an expense in summaries: one of SUMMARY_CATS, or ↩️ זיכוי for a refund (kept apart: it is not a slice of the spend)
     const sumCatOf = e => isRefund(e) ? REFUND_CAT : SUMMARY_CATS.includes(e.category) ? e.category : 'שונות';
     const DASH_MAX_DAYS = 31;
@@ -3603,7 +3606,7 @@
       appData.hotels.forEach(h => { if (ISO_DATE.test(h.checkIn || '')) dates.push(h.checkIn); if (ISO_DATE.test(h.checkOut || '')) dates.push(h.checkOut); });
       appData.reservations.forEach(r => [r.date, r.arrivalDate, r.returnDate].forEach(d => { if (ISO_DATE.test(d || '')) dates.push(d); }));
       const today = dateToIso(new Date());
-      const dailyDays = appData.expenses.filter(e => !isBookingExp(e)).map(e => { const d = new Date(e.date); return isNaN(d) ? null : dateToIso(d); }).filter(Boolean).sort();
+      const dailyDays = appData.expenses.filter(e => !isBookingExp(e) && e.category !== EXTRA_CAT).map(e => { const d = new Date(e.date); return isNaN(d) ? null : dateToIso(d); }).filter(Boolean).sort();
       if (!dates.length) return { start: dailyDays[0] || today, end: today, fromBookings: false };
       dates.sort();
       let end = dates[dates.length - 1];
@@ -3674,7 +3677,7 @@
         h += `<div class="dl-prepaid-note"><span aria-hidden="true">🔒</span><span><b>${num(ils(bs))}</b> הזמנות (${D.bookings.length}: מלונות, טיסות, רכב, כרטיסים) · מוצגות בשורה אפורה, לא בפסים ולא בממוצע</span></div>`;
       }
       h += `<div class="dl-budget"><span>${budget ? `תקציב יומי: <b>${num(ils(budget))}</b>` : 'אין תקציב יומי'}</span><button type="button" data-act="budget">${budget ? '✏️ שנה' : '➕ הגדר תקציב'}</button></div>`;
-      if (D.total > 0) h += `<div class="dl-legend">${SUMMARY_CATS.map(c => `<span><i class="dl-dot" style="background:${cv(c)}"></i>${c}</span>`).join('')}${budget && budget < scale ? '<span><i class="dl-budget-key"></i>תקציב</span>' : ''}</div>`;
+      if (D.total > 0) h += `<div class="dl-legend">${SUMMARY_CATS.filter(c => c !== EXTRA_CAT || D.days.some(x => x.cat[c])).map(c => `<span><i class="dl-dot" style="background:${cv(c)}"></i>${c}</span>`).join('')}${budget && budget < scale ? '<span><i class="dl-budget-key"></i>תקציב</span>' : ''}</div>`;
       h += '<ul class="dl-list">';
       const futItems = D.future.filter(f => f.items.length);
       if (D.future.length) {
@@ -4513,6 +4516,8 @@ Important:
 - Read PDF attachments (e-tickets, itinerary receipts, vouchers) when the email body has no details.
 - If a booking was changed, use the latest version. Skip cancelled bookings.
 
+ALSO find extras bought FOR this trip that have no travel date of their own: travel insurance, eSIM / roaming package, visa or entry permit (ESTA, ETA, K-ETA, e-visa), airport parking, airport lounge, seat selection or extra baggage bought apart from the ticket, travel vaccinations, and similar. Their emails may be months before the trip: match them to the trip by coverage dates, destination or mention of the trip, NOT by purchase date. Search terms such as: travel insurance, policy, eSIM, roaming, visa, ESTA, ETA, parking, lounge, baggage, seat, ביטוח נסיעות, פוליסה, סים, חבילת גלישה, ויזה, חניה, טרקלין, כבודה.
+
 Return ONLY valid JSON, with no text before or after it and no code fences, in exactly this format:
 
 {
@@ -4539,13 +4544,18 @@ Return ONLY valid JSON, with no text before or after it and no code fences, in e
       "name": "", "address": "", "city": "",
       "date": "YYYY-MM-DD", "time": "HH:MM",
       "people": 2, "price": 0, "currency": "JPY", "payment": "prepaid",
-      "confirmation": "", "provider": "", "bookedOn": "YYYY-MM-DD" }
+      "confirmation": "", "provider": "", "bookedOn": "YYYY-MM-DD" },
+    { "kind": "extra", "category": "insurance|esim|visa|parking|lounge|baggage|other",
+      "name": "", "provider": "", "price": 0, "currency": "ILS", "payment": "prepaid",
+      "bookedOn": "YYYY-MM-DD", "coverageFrom": "YYYY-MM-DD", "coverageTo": "YYYY-MM-DD",
+      "confirmation": "" }
   ]
 }
 
 Rules:
 - One entry per booking. One entry per flight leg (outbound and return are separate entries).
 - Use kind "activity" for everything that is not a flight, hotel or car rental (restaurants, attractions, tours, shows, tickets, trains, buses, transfers).
+- Use kind "extra" for the extras above (one entry per purchase). bookedOn = purchase date; coverageFrom / coverageTo = the dates it covers or is valid for (insurance period, eSIM validity, parking days), or null.
 - If one ticket price covers several legs, put the full price on the first leg and null on the others.
 - FLIGHT PRICES: find the airline's invoice / tax invoice / receipt / payment confirmation for the booking (in Hebrew: חשבונית, חשבונית מס, קבלה, אישור תשלום), often a separate email or a PDF attachment from the airline or agency. price = the TOTAL amount charged for ALL passengers on the booking, including taxes and fees. Do NOT use a per-person fare as price. List every passenger in "passengers" and set "passengersCount". If only a per-person fare is shown, set price to null and put that fare in "pricePerPerson". priceSource = "invoice", "receipt", "confirmation" or "fare" (where the price came from).
 - For every booking with several people (rooms, tickets, tables), price is the total for everyone, not per person.
@@ -4685,6 +4695,7 @@ Rules:
     }
     function bkKind(v) {
       const k = bkStr(v, 40).toLowerCase();
+      if (EXTRA_KIND_RE.test(k)) return 'extra';
       if (/flight|plane|טיסה/.test(k)) return 'flight';
       if (/hotel|stay|lodging|airbnb|accommodation|apartment|ryokan|hostel|guest|\binn\b|vacation rental|motel|resort|מלון|דירה|צימר|אכסני/.test(k)) return 'hotel';
       if (/\bcar\b|car[_ -]?rental|rental[_ -]?car|רכב/.test(k)) return 'car';
@@ -4703,6 +4714,24 @@ Rules:
       return 'attraction';
     }
     const ACT_ICON = { restaurant: '🍽️', transport: '🚄', attraction: '🎟️' };
+    // ---- Extras: bought FOR the trip with no travel date (insurance, eSIM, visa…) → a paid expense in 🛡️ ביטוח ושירותים ----
+    const EXTRA_KIND_RE = /\bextras?\b|insurance|e-?sim|roaming|\bvisa\b|\besta\b|\beta\b|k-?eta|e-?visa|parking|lounge|baggage|luggage|vaccin|ביטוח|ויזה|חניה|טרקלין|כבודה|חיסון/;
+    const EXTRA_ICON = { insurance: '🛡️', esim: '📶', visa: '🛂', parking: '🅿️', lounge: '🛋️', baggage: '🧳', other: '➕' };
+    const EXTRA_LABEL = { insurance: 'ביטוח נסיעות', esim: 'eSIM', visa: 'ויזה / אישור כניסה', parking: 'חניה בשדה', lounge: 'טרקלין', baggage: 'כבודה / מושב', other: 'תוספת לטיול' };
+    function extraCategory(...vals) {
+      const t = vals.map(v => bkStr(v, 60).toLowerCase()).join(' ');
+      if (/insurance|policy|ביטוח|פוליסה/.test(t)) return 'insurance';
+      if (/e-?sim|roaming|data|sim\b|סים|גלישה|נדידה/.test(t)) return 'esim';
+      if (/visa|esta|\beta\b|k-?eta|entry|permit|ויזה|אשרה/.test(t)) return 'visa';
+      if (/parking|park|חניה/.test(t)) return 'parking';
+      if (/lounge|טרקלין/.test(t)) return 'lounge';
+      if (/baggage|luggage|bag|seat|כבודה|מזוודה|מושב/.test(t)) return 'baggage';
+      return 'other';
+    }
+    // the same purchase imported again is never added twice: its confirmation, or provider + name + price + date
+    const extraKey = (conf, provider, name, price, cur, date) => 'extra|' + (conf ? 'c:' + normName(conf) : 'n:' + normName(provider) + '|' + normName(name) + '|' + (price || '') + '|' + (cur || '') + '|' + (date || ''));
+    const extraMethod = v => /\bbit\b|ביט|paybox|פייבוקס/.test(bkStr(v, 80).toLowerCase()) ? 'ביט' : 'אשראי';   // cash would move the wallet: always a card unless ביט
+    const coverageTxt = c => c && c.from ? `מכסה ${c.to && c.to !== c.from ? `${ddmm(c.from)}–${ddmm(c.to)}` : ddmm(c.from)}` : c && c.to ? `מכסה עד ${ddmm(c.to)}` : '';
     const actKey = (conf, name, date, time) => 'act|' + (conf ? 'c:' + conf : 'n:' + normName(name)) + '|' + (date || '') + '|' + (time || '');
     const actNameKey = (name, date) => 'act|n:' + normName(name) + '|' + (date || '');
 
@@ -4734,6 +4763,24 @@ Rules:
       it.payment = bkPayment(b.payment);
       it.confirmation = bkStr(b.confirmation, 60);
 
+      if (it.kind === 'extra') {
+        it.category = extraCategory(b.category, b.kind, b.name);
+        it.name = bkStr(b.name, 80) || EXTRA_LABEL[it.category];
+        it.provider = bkStr(b.provider || b.company, 60);
+        const cf = bkDate(b.coverageFrom || b.validFrom || b.startDate), ct = bkDate(b.coverageTo || b.validTo || b.endDate);
+        if (cf || ct) it.coverage = { from: cf ? cf.date : '', to: ct && (!cf || ct.date >= cf.date) ? ct.date : '' };
+        it.dateFrom = it.bookedOn ? 'bookedOn' : it.coverage && it.coverage.from ? 'coverage' : 'today';
+        it.date = it.bookedOn || (it.coverage && it.coverage.from) || dateToIso(new Date());
+        it.method = extraMethod(b.payment);
+        if (!it.price) it.problems.push('אין מחיר – אין מה לרשום כהוצאה');
+        it.notes = it.notes.filter(n => n !== 'אין מחיר');
+        it.title = cutChars(`${EXTRA_ICON[it.category]} ${it.name}`, 80);
+        it.when = [it.provider && normName(it.provider) !== normName(it.name) ? it.provider : '',
+          it.dateFrom === 'bookedOn' ? 'נקנה ' + ddmm(it.date) : it.dateFrom === 'coverage' ? 'תאריך ' + ddmm(it.date) : 'בלי תאריך קנייה (יירשם להיום)',
+          coverageTxt(it.coverage)].filter(Boolean).join(' · ');
+        it.key = extraKey(it.confirmation, it.provider, it.name, it.price, it.currency, it.bookedOn || (it.coverage && it.coverage.from) || '');
+        return it;
+      }
       if (it.kind === 'flight') {
         const dep = bkDate(b.departure || b.date), arr = bkDate(b.arrival);
         it.flightNumber = bkStr(b.flightNumber, 20).replace(/\s+/g, '').toUpperCase();
@@ -4800,6 +4847,7 @@ Rules:
         else if (r.kind === 'car') { keys.add(stayKey('car', r.confirmation, r.name, r.date)); names.add(stayNameKey('car', r.name, r.date)); }
         else { keys.add(actKey(r.confirmation, r.name, r.date, r.time)); names.add(actNameKey(r.name, r.date)); }   // activities and manual entries
       });
+      appData.expenses.forEach(e => { if (e.extraKey) keys.add(e.extraKey); });   // extras already imported
       keys.names = names;
       return keys;
     }
@@ -4825,8 +4873,9 @@ Rules:
         else if (!it.problems.length && it.nameKey && have.names.has(it.nameKey)) it.maybeDup = true;
         else if (!it.problems.length && it.kind === 'activity' && appData.reservations.some(r => !r.kind && r.date === it.date &&
           (normName(r.name).includes(normName(it.name)) || normName(it.name).includes(normName(r.name))))) it.maybeDup = true;   // typed by hand earlier
+        else if (!it.problems.length && it.kind === 'extra' && appData.expenses.some(e => !e.extraKey && e.category === EXTRA_CAT && e.currency === it.currency && Math.abs(e.amount - it.price) < 0.005)) it.maybeDup = true;
         seen.add(it.key);
-        it.prepaid = !!it.price && (it.payment === 'prepaid' || (it.kind === 'flight' && it.payment === 'unknown'));
+        it.prepaid = !!it.price && (it.kind === 'extra' || it.payment === 'prepaid' || (it.kind === 'flight' && it.payment === 'unknown'));
       });
       // a return leg without a price whose ticket was priced on another leg: say so instead of "no price"
       pendingBookings.forEach(it => {
@@ -4850,14 +4899,15 @@ Rules:
             ${bad ? `<div class="bk-warn">⛔ ${escapeHtml(it.problems.join(', '))}</div>` : ''}
             ${!bad && it.maybeDup ? `<div class="bk-warn">⚠️ ייתכן שכבר קיים (אותו שם ותאריך) – סמן רק אם זו הזמנה נוספת</div>` : ''}
             ${!bad && it.notes.length ? `<div class="bk-meta">ℹ️ ${escapeHtml(it.notes.join(', '))}</div>` : ''}
-            ${!bad && it.price ? `<label class="bk-prepaid"><input type="checkbox" data-pre="${i}" ${it.prepaid ? 'checked' : ''}> שולם מראש (נרשם כהוצאה באשראי)</label>` : ''}
+            ${!bad && it.kind === 'extra' ? `<div class="bk-meta">🧾 תירשם כהוצאה ששולמה (${escapeHtml(it.method)}) ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}</div>` : ''}
+            ${!bad && it.price && it.kind !== 'extra' ? `<label class="bk-prepaid"><input type="checkbox" data-pre="${i}" ${it.prepaid ? 'checked' : ''}> שולם מראש (נרשם כהוצאה באשראי)</label>` : ''}
           </div>
         </div>`;
       }).join('');
 
       const ov = openDialog(`
         <h3>📥 הזמנות שנמצאו (${pendingBookings.length})</h3>
-        <p>סמן מה להוסיף. מלונות ייכנסו לטאב המלונות; טיסות, רכב, מסעדות, אטרקציות וכרטיסים לרשימת ההזמנות.</p>
+        <p>סמן מה להוסיף. מלונות ייכנסו לטאב המלונות; טיסות, רכב, מסעדות, אטרקציות וכרטיסים לרשימת ההזמנות.${pendingBookings.some(it => it.kind === 'extra') ? ` תוספות (ביטוח, eSIM, ויזה…) נרשמות כהוצאה ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}.` : ''}</p>
         <div>${rows}</div>
         <div class="dialog-actions" style="margin-top:14px;">
           <button class="primary-btn btn-secondary" data-act="cancel">ביטול</button>
@@ -4873,7 +4923,7 @@ Rules:
         const chosen = [...ov.querySelectorAll('input[data-i]:checked')].map(c => {
           const it = pendingBookings[+c.dataset.i];
           const pre = ov.querySelector(`input[data-pre="${c.dataset.i}"]`);
-          it.prepaid = !!(pre && pre.checked && it.price);
+          it.prepaid = it.kind === 'extra' ? !!it.price : !!(pre && pre.checked && it.price);
           return it;
         });
         ov.remove();
@@ -4883,7 +4933,8 @@ Rules:
 
     function addBookings(items) {
       const have = existingBookingKeys();
-      let hotels = 0, cars = 0, flights = 0, acts = 0, expenses = 0;
+      let hotels = 0, cars = 0, flights = 0, acts = 0, expenses = 0, extras = 0;
+      const today = dateToIso(new Date());
       // the user may tick a "maybe already exists" row on purpose: only exact keys block adding
       const prepaidExpense = (it, r, category, note) => {
         if (!it.prepaid) return;
@@ -4894,6 +4945,19 @@ Rules:
       items.forEach(it => {
         if (it.problems.length || have.has(it.key)) return;   // never add twice
         have.add(it.key);
+        if (it.kind === 'extra') {   // a paid expense, not a reservation
+          if (!it.price || !it.currency) return;
+          const e = { id: newId(), amount: it.price, currency: it.currency, category: EXTRA_CAT, payment: it.method,
+            note: cutChars([it.name, it.provider && normName(it.provider) !== normName(it.name) ? it.provider : '', coverageTxt(it.coverage)].filter(Boolean).join(' · '), 160),
+            date: isoToDate(it.date).toISOString(), extraKey: it.key };
+          if (it.coverage) e.coverage = { ...it.coverage };
+          if (it.confirmation) e.confirmation = it.confirmation;
+          // bought on an earlier day: no live rate; the day-rate lookup below stores that day's official rate. Today / later: today's rate
+          if (it.date >= today) stampRate(e);
+          appData.expenses.unshift(e);
+          extras++;
+          return;
+        }
         if (it.kind === 'hotel') {
           const h = { id: newId(), name: it.name, checkIn: it.checkIn, checkOut: it.checkOut, dates: hotelRangeLabel(it.checkIn, it.checkOut),
             basePrice: it.price || 0, currency: it.currency || curCode(), paid: false, finalPrice: null };
@@ -4934,10 +4998,11 @@ Rules:
         }
         appData.reservations.push(r);
       });
-      if (!(hotels + cars + flights + acts)) { showMsg('bk-msg', 'לא נוסף דבר (ההזמנות כבר קיימות)', 'warn'); return; }
+      if (!(hotels + cars + flights + acts + extras)) { showMsg('bk-msg', 'לא נוסף דבר (ההזמנות כבר קיימות)', 'warn'); return; }
       saveData();
+      if (extras) backfillDayRates({ force: true });   // extras bought on earlier days: their own day's rate (when online)
       document.getElementById('bk-paste').value = '';
-      const parts = [hotels && heN(hotels, 'מלון אחד', 'מלונות'), flights && heN(flights, 'טיסה אחת', 'טיסות'), cars && heN(cars, 'השכרת רכב אחת', 'השכרות רכב'), acts && heN(acts, 'הזמנה נוספת אחת', 'הזמנות נוספות')].filter(Boolean).join(', ');
+      const parts = [hotels && heN(hotels, 'מלון אחד', 'מלונות'), flights && heN(flights, 'טיסה אחת', 'טיסות'), cars && heN(cars, 'השכרת רכב אחת', 'השכרות רכב'), acts && heN(acts, 'הזמנה נוספת אחת', 'הזמנות נוספות'), extras && heN(extras, `הוצאה אחת ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`, `הוצאות ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`)].filter(Boolean).join(', ');
       showMsg('bk-msg', `נוספו ${parts}.${expenses ? ` ${expenses} נרשמו כהוצאה ששולמה מראש.` : ''}`);
     }
 
@@ -5694,7 +5759,7 @@ Rules:
         + (e.shared ? ` <span class="ils">🤝 מתוך ${esc(money(e.amount, e.currency))}</span>` : '');
       const dlab = d => { const l = reservationDateLabel(d); return `${l.day} · ${l.top}`; };
       const isoOf = e => { const d = new Date(e.date); return isNaN(d) ? '' : dateToIso(d); };
-      const COL = { 'אוכל': '#2a78d6', 'קניות': '#eb6834', 'תחבורה': '#1baf7a', 'מלון': '#eda100', 'אטרקציות': '#8b5cf6', 'שונות': '#e87ba4' };
+      const COL = { 'אוכל': '#2a78d6', 'קניות': '#eb6834', 'תחבורה': '#1baf7a', 'מלון': '#eda100', 'אטרקציות': '#8b5cf6', 'שונות': '#e87ba4', [EXTRA_CAT]: '#64748b' };
       const catOf = sumCatOf;   // a refund is its own (negative) row
       COL[REFUND_CAT] = '#059669';
 
