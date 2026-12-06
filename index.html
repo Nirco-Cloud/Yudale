@@ -53,6 +53,8 @@
       --card-border: #e5e7eb;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --btn-solid: #2563eb;      /* filled buttons with white text: ≥4.5:1 in both themes */
+      --primary-text: #2563eb;   /* small blue text on a card */
       --accent-green: #059669;
       --accent-amber: #d97706;
       --accent-red: #dc2626;
@@ -80,6 +82,8 @@
         --card-border: #2a3142;
         --primary: #3b82f6;
         --primary-hover: #60a5fa;
+        --btn-solid: #2563eb;
+        --primary-text: #60a5fa;
         --accent-green: #10b981;
         --accent-amber: #f59e0b;
         --accent-red: #ef4444;
@@ -149,7 +153,27 @@
     .backup-banner.show { display: block; }
     .backup-banner .row { display: flex; gap: 8px; margin-top: 10px; }
     .backup-banner .row button { flex: 1; padding: 10px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; cursor: pointer; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-main); }
-    .backup-banner .row button.go { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .backup-banner .row button.go { background: var(--btn-solid); border-color: var(--btn-solid); color: #fff; }
+    .trip-caret { font-size: 0.75em; opacity: 0.7; }
+    #ui-header-trip { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .past-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 8px 12px; margin-bottom: 12px; font-size: 0.85rem; font-weight: 700; }
+    .past-banner[hidden] { display: none; }
+    .past-banner button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--primary); background: none; color: var(--primary); font-weight: 700; cursor: pointer; font-size: 0.8rem; white-space: nowrap; }
+    .trip-group { margin-top: 10px; }
+    .trip-group-h { font-size: 0.8rem; font-weight: 800; color: var(--text-muted); margin-bottom: 2px; }
+    .trip-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--card-border); font-size: 0.82rem; flex-wrap: wrap; }
+    .trip-row.is-open .trip-name b { color: var(--primary-text); }
+    .trip-main { min-width: 0; flex: 1 1 170px; }
+    .trip-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+    .trip-sub { color: var(--text-muted); font-size: 0.76rem; margin-top: 2px; }
+    .trip-badge { font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: var(--btn-solid); color: #fff; white-space: nowrap; }
+    .trip-badge.other { background: var(--input-bg); color: var(--text-muted); border: 1px solid var(--card-border); }
+    .trip-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-inline-start: auto; }
+    .trip-acts button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--primary-text); background: none; color: var(--primary-text); font-weight: 700; cursor: pointer; font-size: 0.78rem; white-space: nowrap; }
+    .trip-acts .trip-go { background: var(--btn-solid); border-color: var(--btn-solid); color: #fff; }
+    .trips-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 12px; }
+    .guard-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .guard-acts .primary-btn { margin: 0; }
     .snap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--card-border); font-size: 0.82rem; }
     .snap-row small { color: var(--text-muted); display: block; white-space: pre-line; }
     .snap-row button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--primary); background: none; color: var(--primary); font-weight: 700; cursor: pointer; }
@@ -216,7 +240,7 @@
   /* today */
   .dl-today > .dl-row { background: var(--nav-active-bg); box-shadow: inset 0 0 0 1.5px var(--primary); }
   .dl-today, .dl-today + .dl-item { border-top-color: transparent; }
-  .dl-chip { display: inline-block; font-size: .64rem; font-weight: 800; color: #fff; background: var(--primary); border-radius: 999px; padding: 1px 6px; margin-top: 2px; }
+  .dl-chip { display: inline-block; font-size: .64rem; font-weight: 800; color: #fff; background: var(--btn-solid); border-radius: 999px; padding: 1px 6px; margin-top: 2px; }
 
   /* expanded day */
   .dl-detail { margin: 4px 8px 10px; padding: 8px 10px 6px; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); }
@@ -376,7 +400,7 @@
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='2'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: left 12px center; padding-left: 32px;
     }
-    .primary-btn { width: 100%; background: var(--primary); color: #fff; border: none; border-radius: var(--radius-md); padding: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; margin-top: 8px;}
+    .primary-btn { width: 100%; background: var(--btn-solid); color: #fff; border: none; border-radius: var(--radius-md); padding: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; margin-top: 8px;}
     .primary-btn:active { transform: scale(0.98); background: var(--primary-hover); }
     .btn-secondary { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--card-border); }
     .btn-danger { background: var(--accent-red); }
@@ -516,7 +540,7 @@
       height: 58px; padding: 0 10px; background: var(--card-bg); border-top: 1px solid var(--card-border); box-sizing: border-box; }
     body.exp-typing.has-amt #kb-save-bar { display: flex; }
     #kb-save-sum { flex: 1; min-width: 0; font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #kb-save-go { flex: 0 0 auto; min-height: 44px; border: 0; border-radius: 12px; background: var(--primary); color: #fff;
+    #kb-save-go { flex: 0 0 auto; min-height: 44px; border: 0; border-radius: 12px; background: var(--btn-solid); color: #fff;
       font: inherit; font-size: 1rem; font-weight: 800; padding: 0 16px; white-space: nowrap; }
     .hotel-pay-btn { width: auto; min-height: 44px; padding: 8px 16px; font-size: 0.85rem; margin-top: 0; }
     .save-exp-btn.saved { background: #16a34a !important; animation: savedPop .35s ease; }
@@ -673,9 +697,9 @@
 <body>
 
   <div class="app-header">
-    <div class="app-title">
+    <div class="app-title" id="ui-header-trip" role="button" tabindex="0" aria-label="הטיולים שלי" onclick="openTripsSheet()" onkeydown="if(event.key==='Enter')openTripsSheet()">
       <span id="ui-header-flag">🇯🇵</span>
-      <span id="ui-header-title">טיול יפן 2026</span>
+      <span id="ui-header-title">טיול יפן 2026</span><span class="trip-caret" aria-hidden="true">▾</span>
       <span class="app-nick" id="ui-header-nick">· יודל'ה 💰</span>
     </div>
   </div>
@@ -690,6 +714,7 @@
           <button onclick="snoozeBackup()">אחר כך</button>
         </div>
       </div>
+      <div class="past-banner" id="past-trip-banner" hidden></div>
       <div class="install-tip" id="install-tip">
         <button onclick="dismissInstallTip()" aria-label="סגור">✕</button>
         <div id="install-tip-text"></div>
@@ -1075,7 +1100,8 @@
         <div id="backup-status" class="status-box"></div>
         <div id="snapshot-list" class="scroll-list short"></div>
         <div class="scroll-hint" data-for="snapshot-list"></div>
-        <div class="field-label" style="margin-top:14px;">🧳 טיולים קודמים</div>
+        <div class="field-label" style="margin-top:14px;">🧳 הטיולים שלי <button type="button" class="link-btn" style="margin:0 6px;" onclick="openTripsSheet()">פתח כחלון</button></div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:2px 0 4px;">אותה רשימה כמו בלחיצה על שם הטיול למעלה. פתיחת טיול שומרת את הטיול הפתוח ברשימה.</p>
         <div id="trip-archive"></div>
         <button class="primary-btn btn-secondary" style="margin-top:12px;" onclick="exportData()">📥 גבה לקובץ עכשיו</button>
       </div>
@@ -1090,7 +1116,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 69 · 05/12/2026 · 67d4a8</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 70 · 06/12/2026 · 64fdd5</span></div>
     </div>
 
   </div>
@@ -1280,6 +1306,7 @@
       if (r.cur !== undefined && r.cur !== code) return null;   // stored for another currency: not this expense's rate
       const o = { ils: code === 'ILS' ? 1 : r.ils, usd: r.usd, day: typeof r.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day) ? r.day : '', src: r.src === 'hist' ? 'hist' : 'live', cur: code };
       if (typeof r.of === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.of)) o.of = r.of;   // the business day the official rate is from (weekend/holiday → the day before)
+      if (r.prov === 1 && o.src === 'live') o.prov = 1;   // v70: a stand-in until the day-rate lookup replaces it (an ended trip's new expense)
       return o;
     }
     function expRate(e) {
@@ -1597,6 +1624,7 @@
       initConverter();
       wallet(); // make sure the current currency has a wallet
       persist();
+      try { migrateTrips(); } catch (e) { console.error(e); }   // v70: the trip list (idempotent)
       takeDailySnapshot();
       updateTime();
       setInterval(updateTime, 60000);
@@ -1670,7 +1698,8 @@
         () => renderExpDay(),
         () => renderPayAutoSettings(),
         () => requestAnimationFrame(updateScrollHints),
-        () => renderBackupUi()
+        () => renderBackupUi(),
+        () => renderPastBanner()
       ].forEach(fn => { try { fn(); } catch (err) { console.error(err); } });   // one broken section must never blank the others
     }
 
@@ -2140,7 +2169,9 @@
 
     const lastSave = {};   // form → time of its last successful save (a quick second tap must not show an error)
     const justSaved = k => Date.now() - (lastSave[k] || 0) < 1500;
-    function saveExpense() {
+    // returns 'saved', 'guard' (asked which trip first) or nothing (the form refused it; its message says why)
+    function saveExpense(opts) {
+      const guardOk = !!(opts && opts.guardOk);
       const typed = parseFloat(document.getElementById('inp-amount').value);
       if (!document.getElementById('inp-amount').value && justSaved('exp')) return;
       if (!typed || !isFinite(typed)) { showMsg('expense-msg', 'אנא הזן סכום חוקי', 'error'); return; }
@@ -2155,6 +2186,13 @@
       if (isSolo() || refund) shareSt = { on: false, partner: '', repaid: 'no' };   // traveling alone / a refund: a share left on earlier never applies
       if (shareSt.on && !splitCounterparts().length) { showMsg('expense-msg', 'להוצאה משותפת: הוסיפו קודם שמות בהגדרות', 'error'); return; }
       if (shareMissing(shareSt)) { showMsg('expense-msg', 'בחרו עבור מי שילמתם', 'error'); return; }
+      if (!guardOk) {   // a day outside the open trip that another trip covers: ask which trip it belongs to
+        const hit = otherTripFor(dayIso);
+        if (hit) {
+          tripGuardDialog(hit, dayIso, { here: () => saveExpense({ guardOk: true }), go: () => switchKeepingForm(hit.t.id), cancel: () => { formHook = null; } });
+          return 'guard';
+        }
+      }
       const category = selectedVal('cat-grid');
       // another currency than the trip's is paid by credit in the add form (its cash/LAYA/Suica wallets are not on screen)
       let payment = code !== curCode() ? 'אשראי' : selectedVal('pay-grid');
@@ -2165,11 +2203,18 @@
       const stored = refund ? -amount : amount;
       const warn = spendFrom(payment, code, stored);   // a refund raises the wallet it came back to (never a "ירד למינוס" warning)
 
-      appData.expenses.unshift(stampRate({
+      const newExp = {
         id: newId(), amount: stored, currency: code, category, payment, note,
         // today keeps the real time; another day is stored at noon so it always lands on that day
         date: (dayIso === dateToIso(new Date()) ? new Date() : isoToDate(dayIso)).toISOString()
-      }));
+      };
+      // a trip that has ended (e.g. a fine paid months later): the expense should have the rate of its own day. An earlier day, or
+      // rates not updated in the last 12 hours: the current table's rate is a stand-in (prov) that the day-rate lookup replaces online
+      const rUpd = appData.settings.ratesUpdated ? new Date(appData.settings.ratesUpdated).getTime() : 0;
+      const waitRate = tripEnded() && code !== 'ILS' && histCanLook(newExp) && (dayIso < dateToIso(new Date()) || !(Date.now() - rUpd < RATES_MAX_AGE_MS));
+      stampRate(newExp);
+      if (waitRate) newExp.rate.prov = 1;
+      appData.expenses.unshift(newExp);
 
       document.getElementById('inp-amount').value = '';
       document.getElementById('inp-note').value = '';
@@ -2190,6 +2235,11 @@
       else if (refund) showMsg('expense-msg', `↩️ הזיכוי נשמר: ${money(stored, code)} חזרו ${refundTo(payment)}`, 'ok');
       else showMsg('expense-msg', shTxt ? 'הוצאה נשמרה' + shTxt : 'הוצאה נשמרה בהצלחה!', 'ok', !shTxt);   // plain success: the green Save button already says it
       if (!persistFailed) savedFeedback(appData.expenses[0]);
+      if (waitRate) updateRatesAll(undefined, { force: true });
+      const hook = formHook && formHook.trip === tripIdOf() ? formHook : null;
+      formHook = null;
+      if (hook) { try { hook.after(appData.expenses[0]); } catch (err) { console.error(err); } }
+      return 'saved';
     }
 
     // The save button itself confirms (the message above the form is often scrolled out of view)
@@ -2202,7 +2252,8 @@
         clearTimeout(savedFeedback.tm);
         savedFeedback.tm = setTimeout(() => { b.classList.remove('saved'); b.textContent = 'שמור הוצאה'; }, 1500);
       }
-      try { if (navigator.vibrate) navigator.vibrate(30); } catch (_) { /* iPhone: no vibration from web apps */ }
+      // only right after a tap: a save with no tap (an expense link) would make the browser log a blocked-vibration error
+      try { const ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.isActive)) navigator.vibrate(30); } catch (_) { /* iPhone: no vibration from web apps */ }
     }
 
     function clearExpenseSearch() {
@@ -3621,8 +3672,14 @@
         end = kept.sort().pop() || end;
         return { start: dates[0], end, fromBookings: true, closed: true };
       }
-      const lastDaily = dailyDays[dailyDays.length - 1];
-      if (lastDaily && lastDaily > end) end = lastDaily;   // no flight home booked: spending after the last booking is still the trip
+      // no flight home booked: the last hotel check-out or booking day (car return, activity…) ends the trip; spending after it
+      // (a fine that arrives months later) is "after the trip" and never stretches the trip. A trip with no hotels and no
+      // bookings at all goes by its spending (above), and so does one whose bookings are all on its first day (only the flight
+      // out is booked): the bookings tell no end, so its spending does.
+      if (end === dates[0]) {
+        const lastDaily = dailyDays[dailyDays.length - 1];
+        if (lastDaily && lastDaily > end) end = lastDaily;
+      }
       return { start: dates[0], end, fromBookings: true };
     }
     function dayListData() {
@@ -3646,7 +3703,7 @@
       const afterTrip = Object.keys(byDay).filter(d => d > end).sort().flatMap(d => byDay[d].filter(x => !x.booking).map(x => ({ ...x, d })));   // after the flight home
       const bookings = [].concat(...Object.values(byDay)).filter(x => x.booking);
       const total = days.reduce((t, x) => t + x.total, 0);
-      return { today, start, end, days, future, preTrip, afterTrip, ended: today > end && !!tripRange().closed, bookings, total, avg: days.length ? total / days.length : 0 };
+      return { today, start, end, days, future, preTrip, afterTrip, ended: today > end && !!tripRange().fromBookings, bookings, total, avg: days.length ? total / days.length : 0 };
     }
     const dayListOpen = new Set();
     function renderDayList() {
@@ -3788,19 +3845,19 @@
       };
     }
     function creditData() {
-      const start = tripRange().start, bill = cardBill();
+      const R = tripRange(), start = R.start, end = R.fromBookings ? R.end : '', bill = cardBill();
       const items = appData.expenses.filter(e => CARD_METHODS.includes(e.payment)).map(e => {
         const dt = new Date(e.date), d = isNaN(dt) ? '' : dateToIso(dt);
         const sps = shareParts(e).map(p => appData.splits.find(x => x.id === p.splitId));
-        return { e, d, pre: !!d && d < start, billed: !!d && d <= bill.last, ils: expIls(e),      // full charge (shared: incl. their half)
+        return { e, d, pre: !!d && d < start, post: !!d && !!end && d > end, billed: !!d && d <= bill.last, ils: expIls(e),      // full charge (shared: incl. their half)
           their: e.shared ? e.shared.their : 0, theirIls: e.shared ? expIls(e, e.shared.their) : 0,
           back: sps.length && sps.every(sp => sp && sp.settled) ? sps[0].settled.how : '' };   // every party's part closed
       }).sort((a, b) => (a.e.date || '') < (b.e.date || '') ? -1 : 1);
       const sum = l => l.reduce((t, x) => t + x.ils, 0);
       const byCur = {}; items.forEach(x => { byCur[x.e.currency] = Math.round(((byCur[x.e.currency] || 0) + x.e.amount) * 100) / 100; });
-      const trip = items.filter(x => !x.pre), pre = items.filter(x => x.pre), sh = items.filter(x => x.their > 0);
+      const trip = items.filter(x => !x.pre && !x.post), pre = items.filter(x => x.pre), post = items.filter(x => x.post), sh = items.filter(x => x.their > 0);
       const billed = items.filter(x => x.billed), due = items.filter(x => !x.billed);
-      return { items, trip, pre, byCur, total: sum(items), tripIls: sum(trip), preIls: sum(pre), shared: sh, bill, billed, due, billedIls: sum(billed), dueIls: sum(due),
+      return { items, trip, pre, post, byCur, total: sum(items), tripIls: sum(trip), preIls: sum(pre), postIls: sum(post), shared: sh, bill, billed, due, billedIls: sum(billed), dueIls: sum(due),
         theirIls: sh.reduce((t, x) => t + x.theirIls, 0), theirBackIls: sh.filter(x => x.back).reduce((t, x) => t + x.theirIls, 0) };
     }
     // "· חויבו" / "· 3 חויבו · 2 יחויבו ב-02/12" / "· אחד חויב · 8 יחויבו ב-02/12" / "· יחויבו ב-02/12"
@@ -3828,6 +3885,7 @@
         <div class="cr-cur"><bdi>${escapeHtml(curLine)}</bdi> · ${nCh(C.items.length)}</div>`;
       html += line('🧳', 'בזמן הטיול', `${nCh(C.trip.length)}${billNote(C.trip, C.bill)}`, escapeHtml(ilsStr(C.tripIls, 0)));
       if (C.pre.length) html += line('🧾', 'לפני הטיול', `${nCh(C.pre.length)}${billNote(C.pre, C.bill)}`, escapeHtml(ilsStr(C.preIls, 0)), 'muted');
+      if (C.post.length) html += line('🏠', 'אחרי הטיול', `${nCh(C.post.length)}${billNote(C.post, C.bill)}`, escapeHtml(ilsStr(C.postIls, 0)), 'muted');
       if (C.billed.length && C.due.length) html += line('⏳', `יחויב ב-${ddmm(C.bill.next)}`, `${nCh(C.due.length)} ${C.due.length === 1 ? 'שעוד לא חויב' : 'שעוד לא חויבו'}`, escapeHtml(ilsStr(C.dueIls, 0)));
       if (C.shared.length && !isSolo()) {
         const who = othersLabel(sharedNames(C.shared.map(x => x.e)));
@@ -3843,7 +3901,7 @@
       if (creditOpen) {
         let lastD = null;
         html += '<div class="cr-list">' + C.items.slice().reverse().map(x => {
-          const head = x.d !== lastD ? `<div class="cr-day">${escapeHtml(x.d ? ddmm(x.d) : '—')}${x.pre ? ' · לפני הטיול' : ''}${x.billed ? ' · ✓ חויב' : ''}</div>` : ''; lastD = x.d;
+          const head = x.d !== lastD ? `<div class="cr-day">${escapeHtml(x.d ? ddmm(x.d) : '—')}${x.pre ? ' · לפני הטיול' : x.post ? ' · אחרי הטיול' : ''}${x.billed ? ' · ✓ חויב' : ''}</div>` : ''; lastD = x.d;
           return head + `<div class="cr-item"><span class="cr-n">${CAT_ICONS[x.e.category] || '📦'} ${escapeHtml(x.e.note || x.e.category)}${isRefund(x.e) ? '<small>↩️ זיכוי לכרטיס</small>' : ''}${x.their && !isSolo() ? `<small>🤝 ${escapeHtml(theirPartOf(x.e))} <bdi>${escapeHtml(money(x.their, x.e.currency))}</bdi> · ${backTxt(x.back)}</small>` : ''}</span>
             <span class="cr-a${isRefund(x.e) ? ' refund-amt' : ''}"><bdi>${escapeHtml(money(x.e.amount, x.e.currency))}</bdi>${x.e.currency === 'ILS' ? '' : `<small><bdi>${escapeHtml(ilsStr(x.ils))}</bdi></small>`}</span></div>`;
         }).join('') + '</div>';
@@ -4099,7 +4157,8 @@
         if (navigator.onLine === false) return { ok: false, reason: 'offline' };
         if (!force && histFailedAt && Date.now() - histFailedAt < HIST_RETRY_MS) return { ok: false, reason: 'wait' };
         const today = dateToIso(new Date());
-        const want = appData.expenses.filter(e => !hasRate(e) && histCanLook(e));
+        const provRate = e => !!(e.rate && e.rate.prov);   // a stand-in rate (an ended trip's new expense): replaced too
+        const want = appData.expenses.filter(e => (!hasRate(e) || provRate(e)) && histCanLook(e));
         if (!want.length) return { ok: true, n: 0 };
         const past = want.filter(e => expIsoDay(e) < today);
         let fx = null;
@@ -4118,7 +4177,7 @@
         const perEur = (row, c) => c === 'EUR' ? 1 : row[c];
         want.forEach(w => {
           const e = appData.expenses.find(x => x.id === w.id);
-          if (!e || hasRate(e) || !histCanLook(e)) return;
+          if (!e || (hasRate(e) && !provRate(e)) || !histCanLook(e)) return;
           const day = expIsoDay(e);
           if (day >= today) { upd.push(() => stampRate(e)); return; }   // today / a future day: today's rate
           if (!fx) return;
@@ -4887,6 +4946,27 @@ Rules:
         it.notes.unshift('המחיר כלול בכרטיס של ' + (payer.flightNumber || 'הטיסה הראשונה'));
       });
       const ok = pendingBookings.filter(it => !it.problems.length).length;
+      // every booking on days of another trip in the list (not the open one): one line, nothing blocked
+      // "עבור לטיול X" opens X and shows this same reply again there (the pasted text stays in the box), so nothing is typed twice.
+      // "הוסף" still adds them to the open trip: they become its bookings, so its dates grow to cover them (said in the warning).
+      let warnTrip = null;
+      const tripWarn = (() => {
+        try {
+          const okItems = pendingBookings.filter(it => !it.problems.length);
+          const days = okItems.map(it => it.date || it.checkIn).filter(d => ISO_DATE.test(d || ''));
+          if (!days.length) return '';
+          const hits = days.map(otherTripFor);
+          if (!hits[0] || !hits.every(h => h && h.t.id === hits[0].t.id)) return '';
+          warnTrip = hits[0];
+          const all = okItems.flatMap(it => [it.date, it.checkIn, it.checkOut, it.arrivalDate]).filter(d => ISO_DATE.test(d || ''));
+          const r = tripRange();
+          if (r.fromBookings) all.push(r.start, r.end);
+          all.sort();
+          const name = tripNameIn(warnTrip.m.title);
+          return `<div class="bk-warn" data-el="tripwarn"><p>⚠️ כל ההזמנות בתאריכים של ${escapeHtml(warnTrip.m.title)}, לא של הטיול הפתוח (${escapeHtml(tripTitle())}). "עבור לטיול ${escapeHtml(name)}" פותח אותו ומציג שם את ההזמנות שוב. "הוסף" מוסיף אותן ל${escapeHtml(tripTitle())}, ותאריכי הטיול שלו יהיו ${spanLabel(all[0], all[all.length - 1])}.</p>
+            <button type="button" class="primary-btn btn-secondary" data-act="gotrip" style="margin-top:6px;">עבור לטיול ${escapeHtml(name)}</button></div>`;
+        } catch (e) { warnTrip = null; return ''; }
+      })();
 
       const rows = pendingBookings.map((it, i) => {
         const bad = it.problems.length > 0;
@@ -4908,6 +4988,7 @@ Rules:
       const ov = openDialog(`
         <h3>📥 הזמנות שנמצאו (${pendingBookings.length})</h3>
         <p>סמן מה להוסיף. מלונות ייכנסו לטאב המלונות; טיסות, רכב, מסעדות, אטרקציות וכרטיסים לרשימת ההזמנות.${pendingBookings.some(it => it.kind === 'extra') ? ` תוספות (ביטוח, eSIM, ויזה…) נרשמות כהוצאה ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}.` : ''}</p>
+        ${tripWarn}
         <div>${rows}</div>
         <div class="dialog-actions" style="margin-top:14px;">
           <button class="primary-btn btn-secondary" data-act="cancel">ביטול</button>
@@ -4919,6 +5000,11 @@ Rules:
       ov.querySelectorAll('input[data-i]').forEach(c => c.onchange = count);
       count();
       ov.querySelector('[data-act=cancel]').onclick = () => ov.remove();
+      const goBtn = ov.querySelector('[data-act=gotrip]');
+      if (goBtn && warnTrip) goBtn.onclick = () => {
+        ov.remove();
+        if (openTrip(warnTrip.t.id)) previewBookings();   // the same pasted reply, checked against that trip's own bookings
+      };
       okBtn.onclick = () => {
         const chosen = [...ov.querySelectorAll('input[data-i]:checked')].map(c => {
           const it = pendingBookings[+c.dataset.i];
@@ -5128,7 +5214,7 @@ Rules:
       ov.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { part = b.dataset.part; paintParts(); if (part === 'exact') q('time').focus(); });
       paintParts();
       ov.querySelector('[data-act=cancel]').onclick = () => ov.remove();
-      ov.querySelector('[data-act=ok]').onclick = () => {
+      const save = guardOk => {
         const typed = parseFloat(q('amt').value), note = q('note').value.trim(), cat = q('cat').value, day = q('date').value;
         const refund = cat === REFUND_CAT, amt = Math.abs(typed);
         let pay = q('pay').value;
@@ -5141,6 +5227,20 @@ Rules:
         if (!ISO_DATE.test(day) || day > maxDay) { markBad(q('date')); showToast(ISO_DATE.test(day) ? `התאריך אחרי סוף הטיול (${ddmm(maxDay)})` : 'נא לבחור תאריך', 'error'); return; }
         if (!appData.expenses.includes(e)) { ov.remove(); return; }
         if (canShare && !refund && shareMissing(st)) { q('share').scrollIntoView({ block: 'center' }); return; }
+        if (!guardOk && day !== iso && !linkedExp) {   // moved to a day of another trip in the list: ask which trip it belongs to
+          const hit = otherTripFor(day);
+          if (hit) {
+            const back = () => { if (!ov.isConnected) document.body.appendChild(ov); };
+            const movable = !e.shared;
+            tripGuardDialog(hit, day, {
+              here: () => { back(); save(true); },
+              go: movable ? () => moveExpenseToTrip(hit.t.id, e, { amount: refund ? -amt : amt, note, cat, pay, day, cur: e.currency }) : null,
+              cancel: back,
+              note: movable ? '' : 'הוצאה משותפת לא עוברת בין טיולים: כדי להעביר אותה, מחקו אותה כאן והוסיפו אותה בטיול השני.'
+            });
+            return;
+          }
+        }
         // a part already closed in "סגירת חשבון" must stay as paid: block the change (nothing is touched) and say what to do
         if (e.shared && (refund || canShare)) {
           const why = shareLockBlock(e, refund ? null : st, refund ? -amt : amt, e.currency);
@@ -5166,6 +5266,7 @@ Rules:
         const shTxt = JSON.stringify(st) !== st0 && e.shared ? shareMsg(e, st) : '';
         showMsg('expense-msg', refund ? '↩️ הזיכוי עודכן' : warn ? 'ההוצאה עודכנה' + shTxt + '. ' + warn : 'ההוצאה עודכנה' + shTxt, warn ? 'warn' : 'ok');
       };
+      ov.querySelector('[data-act=ok]').onclick = () => save(false);
     }
 
     function editHotel(id) {
@@ -5373,60 +5474,238 @@ Rules:
     function warnSnapFail() {
       if (snapWarned) return;
       snapWarned = true;
-      showToast('⚠️ אין מספיק מקום במכשיר לעותק הפנימי של הנתונים. שמרו קובץ גיבוי (⚙️ הגדרות ← ייצוא), ואפשר לפנות מקום במחיקת עותק ישן מ"טיולים קודמים".', 'error');
+      showToast('⚠️ אין מספיק מקום במכשיר לעותק הפנימי של הנתונים. שמרו קובץ גיבוי (⚙️ הגדרות ← ייצוא), ואפשר לפנות מקום במחיקת טיול ישן מ"🧳 הטיולים שלי" (אחרי שהורדתם אותו כקובץ).', 'error');
     }
-    // Earlier trips: a full copy of each trip, kept inside the app (not only 7 days), taken when a new trip starts,
-    // or before a backup / an older trip replaces the current one
+    // ---------- 🧳 My trips (v70) ----------
+    // The open trip lives in STORAGE_KEY; every other trip is a full copy in TRIPS_KEY. A trip is never in both:
+    // opening a trip puts the open one into the list and takes the chosen one out of it (nothing merged, nothing dropped).
+    // Every trip keeps all its own settings and stays fully editable (a fine paid months later goes to "🏠 אחרי הטיול").
+    // Nothing ever switches trips by itself: the app opens on the trip that was open last.
     const TRIPS_KEY = 'japanTrackerTrips_v1';
-    function readTrips() {
-      try { const x = JSON.parse(localStorage.getItem(TRIPS_KEY)); if (Array.isArray(x)) return x.filter(t => t && t.id && typeof t.json === 'string'); }
+    const BACKUP_META_KEY = 'yudaleBackupMeta_v1';   // the last backup FILE, for all trips together (switching trips is not a change)
+    const ALL_TRIPS_FORMAT = 'yudale-all-trips';     // a backup file with every trip: the open trip's own fields + "allTrips"
+    const TRIP_META_V = 70;
+    const goodTrip = t => !!(t && t.id && typeof t.json === 'string');
+    function readTripsRaw() {
+      try { const x = JSON.parse(localStorage.getItem(TRIPS_KEY)); if (Array.isArray(x)) return x; }
       catch (e) { /* none yet */ }
       return [];
     }
+    function readTrips() { return readTripsRaw().filter(goodTrip); }
+    // all or nothing: storage full → false and the stored list is unchanged (a trip is never dropped to make room;
+    // the callers stop and explain). Rows that could not be read are kept as they are.
     function writeTrips(list) {
-      const dropped = [];
-      for (;;) {
-        try {
-          localStorage.setItem(TRIPS_KEY, JSON.stringify(list));
-          if (dropped.length) showToast(`⚠️ כדי לפנות מקום נמחק מהאפליקציה העותק של ${dropped.map(t => '"' + t.title + '"').join(', ')}. קבצי גיבוי שהורדתם לא נמחקים.`, 'error');
-          return true;
-        }
-        catch (e) { if (list.length <= 1) return false; dropped.push(list.pop()); }   // storage full: drop the oldest trip
-      }
+      try {
+        const keep = readTripsRaw().filter(t => !goodTrip(t));
+        localStorage.setItem(TRIPS_KEY, JSON.stringify(list.concat(keep)));
+        return true;
+      } catch (e) { console.error(e); return false; }
     }
     // Each trip has its own id (settings.tripId), so two trips with the same name and first day are both kept.
-    // Trips saved before there was an id keep their old "title|start" id in the list: they still open, download and delete.
+    // Trips saved before there was an id get one when v70 first opens (rows added later in the old "title|start" form still work).
     const newTripId = () => 'trip-' + newId();
     const tripIdOf = () => appData.settings.tripId || (tripTitle() + '|' + (tripRange().start || ''));
     // the ids inside a trip (expenses, settlements, bookings, added hotels) are random, so two different trips never share one,
     // while copies of the same trip (an older backup, a copy in the list) do
-    const tripItemIds = d => [...(d.expenses || []), ...(d.splits || []), ...(d.reservations || []), ...(d.hotels || []).filter(h => !DEFAULT_HOTELS.some(x => x.id === (h && h.id)))]
-      .map(x => x && x.id).filter(Boolean);
-    // a trip from before trip ids: the id of its own copy in the list when there is one (so it is updated, not doubled), else a new id
+    // a built-in sample hotel (ids h1–h7 of older versions) that was never touched: not paid, no final price, no confirmation or
+    // address, no charge linked to it. Only for counting and for "is there anything to keep"; such hotels are never removed or changed.
+    // (They can be real hotels in some data, so they are never a sign of which trip is which either.)
+    const isPlaceholderHotel = (h, d = appData) => !!h && (/^h[1-7]$/.test(String(h.id || '')) || DEFAULT_HOTELS.some(x => x.id === h.id)) &&
+      !h.paid && h.finalPrice == null && !h.confirmation && !h.address && !(d.expenses || []).some(e => e && e.hotelId === h.id);
+    const realHotels = (d = appData) => (d.hotels || []).filter(h => !isPlaceholderHotel(h, d));
+    // nothing of the user's: no expenses, settlements, bookings, real hotels or money in a wallet
+    const placeholderOnly = (d = appData) => !(d.expenses || []).length && !(d.splits || []).length && !(d.reservations || []).length && !realHotels(d).length &&
+      !Object.values(d.balances || {}).some(w => w && Object.values(w).some(v => +v));
+    // how v68/v69 named a trip in the list: "title|first day"
+    const legacyKeyOf = d => withTrip(d, () => tripTitle() + '|' + (tripRange().start || ''));
+    const expSetOf = d => (d.expenses || []).map(e => e && e.id).filter(Boolean).sort().join(',');
+    const rowHasOwnId = t => { try { const o = JSON.parse(t.json); return !!(o && o.settings && typeof o.settings.tripId === 'string' && o.settings.tripId.trim()); } catch (e) { return false; } };
+    // a trip without an id (older data, an older file) and the list: the row that is certainly the same trip, else null.
+    // 1) a row from before ids stored under this trip's own "title|first day" (v69 replaced that row each time, so it is this trip)
+    // 2) a row with an id: only with the same "title|first day" AND the same expenses. Never by hotels, never when two rows fit.
+    function matchTripRow(list) {
+      const key = legacyKeyOf(appData), exp = expSetOf(appData);
+      let hits = list.filter(t => goodTrip(t) && t.id === key && !rowHasOwnId(t));
+      if (!hits.length && exp) hits = list.filter(t => {
+        if (!goodTrip(t) || t.copy) return false;
+        try { const d = normalize(JSON.parse(t.json)); return expSetOf(d) === exp && legacyKeyOf(d) === key; } catch (e) { return false; }
+      });
+      return hits.length === 1 ? hits[0] : null;
+    }
+    // a trip from before trip ids: the id of its own row in the list when that is certain (so it is updated, not doubled), else a new id
     function adoptTripId() {
-      const mine = new Set(tripItemIds(appData));
-      const same = mine.size ? readTrips().find(t => { try { return tripItemIds(JSON.parse(t.json)).some(id => mine.has(id)); } catch (e) { return false; } }) : null;
+      const same = matchTripRow(readTrips());
       return same ? same.id : newTripId();
     }
-    // true = a full copy of the current trip is in "טיולים קודמים" (or there is nothing to keep). Never shows anything:
+    // the open trip is worth keeping in the list: it has data, or it is a named trip (made by "טיול חדש")
+    const keepOpenTrip = () => hasUserData() || !!appData.settings.tripId || !placeholderOnly();   // money in a wallet counts too
+    // run fn with another trip's data as appData (titles, ranges and totals of a trip that is not open)
+    function withTrip(d, fn) { const prev = appData; appData = d; try { return fn(); } finally { appData = prev; } }
+    // a stored trip exactly as opening it makes it, so the totals and fingerprints in the list match the open trip
+    function loadTripData(json) {
+      const d = normalize(JSON.parse(json));
+      withTrip(d, () => { repairTicketDates(); wallet(); });   // as the app's start makes it
+      return d;
+    }
+    function hashStr(j) {
+      let h = 5381; for (let i = 0; i < j.length; i++) h = ((h << 5) + h + j.charCodeAt(i)) | 0;
+      return (h >>> 0).toString(36) + '.' + j.length;
+    }
+    // fingerprint of a trip's money data (the backup reminder: only real changes count)
+    const printOf = d => hashStr(JSON.stringify([d.expenses, d.splits, d.hotels, d.reservations, d.balances]));
+    function dataPrint() { return printOf(appData); }
+    // first and last day: the bookings (the flight home closes the trip), else the days with spending
+    function tripSpanOf(d) {
+      return withTrip(d, () => {
+        const r = tripRange();
+        if (r.fromBookings) return { start: r.start, end: r.end, closed: !!r.closed, booked: true };
+        const days = appData.expenses.map(e => new Date(e.date)).filter(x => !isNaN(x)).map(dateToIso).sort();
+        return { start: days[0] || '', end: days[days.length - 1] || '', closed: false, booked: false };
+      });
+    }
+    function tripMetaOf(d) {
+      return withTrip(d, () => {
+        const sp = tripSpanOf(d);
+        let ils = 0; appData.expenses.forEach(e => { ils += expIls(e, myAmt(e)); });
+        return { v: TRIP_META_V, title: tripTitle(), slug: tripSlug(), flag: rateOf(curCode()).flag || '🌍', cur: curCode(),
+          start: sp.start, end: sp.end, closed: sp.closed, booked: sp.booked, total: Math.round(ils * 100) / 100, count: appData.expenses.length, print: dataPrint() };
+      });
+    }
+    function tripEntry(d, extra) {
+      const json = JSON.stringify(d), meta = tripMetaOf(d);
+      meta.len = json.length;
+      return Object.assign({ id: d.settings.tripId, title: meta.title, slug: meta.slug, start: meta.start, end: meta.end, at: new Date().toISOString(), info: snapInfo(json), meta, json }, extra || {});
+    }
+    // what a row shows: stored with the row; worked out (once per content) when missing or out of date
+    const metaCache = new Map();
+    function entryMeta(t) {
+      if (t.meta && t.meta.v === TRIP_META_V && t.meta.len === t.json.length) return t.meta;
+      let m = metaCache.get(t.json);
+      if (!m) {
+        try { m = tripMetaOf(loadTripData(t.json)); }
+        catch (e) { m = { v: TRIP_META_V, broken: true, title: t.title || 'טיול', slug: t.slug || 'trip', flag: '⚠️', start: t.start || '', end: t.end || '', total: 0, count: 0, print: '' }; }
+        m.len = t.json.length;
+        if (metaCache.size > 60) metaCache.clear();
+        metaCache.set(t.json, m);
+      }
+      return m;
+    }
+    // the same trip's data, ignoring what changes by itself (rates, backup times, day-rate stamps): two rows with one id and the
+    // same data are one trip; with other data both are kept
+    function stableJson(v) {
+      if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
+      if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stableJson(v[k])).join(',') + '}';
+      return JSON.stringify(v);
+    }
+    function sameTripData(a, b) {
+      const key = d0 => {
+        const d = JSON.parse(JSON.stringify(d0));
+        withTrip(d, () => repairTicketDates());   // the start-up repair, on both sides: a repaired ticket date is no difference
+        const s = { ...d.settings };
+        ['rates', 'ratesUpdated', 'ratesDate', 'ratesSource', 'lastBackup', 'backupPrint', 'tripId', 'attrMoveAsked'].forEach(k => delete s[k]);
+        return stableJson([(d.expenses || []).map(e => { const { rate, ...x } = e; return x; }), d.splits, d.hotels, d.reservations, d.balances, s]);
+      };
+      return key(a) === key(b);
+    }
+    // a row kept next to another version of the same trip: its own id, marked "גרסה נוספת"
+    function asCopy(t) {
+      const nid = newTripId();
+      let json = t.json;
+      try { const raw = JSON.parse(t.json); raw.settings = raw.settings && typeof raw.settings === 'object' ? raw.settings : {}; raw.settings.tripId = nid; json = JSON.stringify(raw); } catch (e) { /* unreadable: kept as is */ }
+      const out = { ...t, id: nid, copy: true, json };
+      delete out.meta;
+      return out;
+    }
+    // rows with d's id: the same data → dropped (d is that trip); other data → kept with an own id
+    function resolveSameId(list, d) {
+      const id = d.settings.tripId;
+      if (!id) return list.slice();
+      const out = [];
+      list.forEach(t => {
+        if (!goodTrip(t) || t.id !== id) { out.push(t); return; }
+        let same = false;
+        try { same = sameTripData(loadTripData(t.json), d); } catch (e) { /* unreadable: kept */ }
+        if (!same) out.push(asCopy(t));
+      });
+      return out;
+    }
+    // the list with the open trip in it (first), its own older row replaced
+    function listWithOpen(list) {
+      if (!keepOpenTrip()) return list.slice();
+      if (!appData.settings.tripId) appData.settings.tripId = adoptTripId();   // older data: its own id now, never another trip's
+      return [tripEntry(appData)].concat(resolveSameId(list, appData));
+    }
+
+    // v70: the "טיולים קודמים" archive becomes the trip list. Runs on every start and changes nothing the second time:
+    // ids for trips without one, the open trip never also in the list, row details stored. Nothing is dropped.
+    function migrateTrips() {
+      let raw = null;
+      try { raw = localStorage.getItem(TRIPS_KEY); } catch (e) { return; }
+      let arr = [];
+      if (raw) {
+        try { arr = JSON.parse(raw); } catch (e) { arr = null; }
+        if (!Array.isArray(arr)) { try { if (!localStorage.getItem(TRIPS_KEY + '_corrupt_backup')) localStorage.setItem(TRIPS_KEY + '_corrupt_backup', raw); } catch (_) {} return; }
+      }
+      let changed = false;
+      const remap = {};   // a row from before ids that is the open trip: both get the same new id (then compared below)
+      if (hasUserData() && !appData.settings.tripId) {
+        const m = matchTripRow(Array.isArray(arr) ? arr : []);
+        if (m && !/^trip-/.test(m.id) && !rowHasOwnId(m)) { const nid = newTripId(); remap[m.id] = nid; appData.settings.tripId = nid; }
+        else appData.settings.tripId = m ? m.id : newTripId();
+        appData = normalize(JSON.parse(JSON.stringify(appData))); repairTicketDates(); wallet();   // stored exactly as the next start reads it
+        persist();
+      }
+      const seen = new Set();
+      let out = arr.map(t => {
+        if (!goodTrip(t)) return t;                    // a row that can't be read stays as it is
+        let d = null;
+        try { d = JSON.parse(t.json); } catch (e) { /* kept as is */ }
+        if (!d || typeof d !== 'object' || Array.isArray(d)) { seen.add(t.id); return t; }
+        const st = d.settings && typeof d.settings === 'object' ? d.settings : (d.settings = {});
+        let id = typeof st.tripId === 'string' && st.tripId.trim() ? st.tripId : '';
+        if (!id || seen.has(id)) {                     // no id yet (or a repeated one): a new, unique id
+          id = remap[t.id] && !seen.has(remap[t.id]) ? remap[t.id] : !st.tripId && /^trip-/.test(t.id) && !seen.has(t.id) ? t.id : newTripId();
+          st.tripId = id;
+          seen.add(id); changed = true;
+          const n = { ...t, id, json: JSON.stringify(d) }; delete n.meta; return n;
+        }
+        seen.add(id);
+        if (t.id !== id) { changed = true; return { ...t, id }; }
+        return t;
+      });
+      const openId = appData.settings.tripId;
+      if (openId && out.some(t => goodTrip(t) && t.id === openId)) { out = resolveSameId(out, appData); changed = true; }
+      out = out.map(t => {
+        if (!goodTrip(t) || (t.meta && t.meta.v === TRIP_META_V && t.meta.len === t.json.length)) return t;
+        changed = true;
+        return { ...t, meta: entryMeta(t) };
+      });
+      if (changed) { try { localStorage.setItem(TRIPS_KEY, JSON.stringify(out)); } catch (e) { console.error(e); } }   // full: the rows are worked out each time instead
+      // the backup reminder now covers all trips. A v69 backup file held only the open trip, so that is all the baseline covers:
+      // trips in the list were never in a file and count as changes (the usual rule then applies: 48 hours and changes)
+      if (!readBackupMeta() && appData.settings.backupPrint && appData.settings.backupPrint === dataPrint()) {
+        writeBackupMeta({ lastBackup: appData.settings.lastBackup || null, print: allPrint(true) });
+      }
+    }
+
+    // true = a full copy of the open trip is in the list (or there is nothing to keep). Never shows anything:
     // the callers stop and explain (archiveFailDialog) before any data is replaced.
     function archiveCurrentTrip() {
-      if (!hasUserData()) return true;
-      if (!appData.settings.tripId) { appData.settings.tripId = adoptTripId(); persist(); }   // older data: gets its own id now, never another trip's
-      const r = tripRange(), json = JSON.stringify(appData);
-      const entry = { id: tripIdOf(), title: tripTitle(), slug: tripSlug(), start: r.start || '', end: r.end || '', at: new Date().toISOString(), info: snapInfo(json), json };
-      const list = readTrips().filter(t => t.id !== entry.id);
-      list.unshift(entry);
-      return writeTrips(list) && readTrips().some(t => t.id === entry.id && t.json === json);
+      if (!hasUserData() && placeholderOnly()) return true;
+      if (!appData.settings.tripId) appData.settings.tripId = adoptTripId();   // older data: gets its own id now, never another trip's
+      persist();
+      const list = listWithOpen(readTrips());
+      const id = appData.settings.tripId, json = JSON.stringify(appData);
+      return writeTrips(list) && readTrips().some(t => t.id === id && t.json === json);
     }
-    // no room for the in-app copy: nothing was changed. The backup file is the user's copy; free space and try again.
+    // no room in the list: nothing was changed. The backup file is the user's copy; free space and try again.
     // onContinue (import only): shown as a second button that works only after ticking "I have a backup file"
-    function archiveFailDialog(what, onContinue) {
+    function archiveFailDialog(what, onContinue, fem) {
       const ov = openDialog(`
         <h3 style="color:var(--accent-red);">⚠️ אין מקום לשמור עותק של הטיול</h3>
-        <p>אין מספיק מקום באפליקציה לשמור עותק של "${escapeHtml(tripTitle())}" ב"טיולים קודמים", ולכן ${escapeHtml(what)} לא בוצע ושום דבר לא נמחק: הטיול נשאר כמו שהוא.</p>
-        <p>קובץ הגיבוי (בתיקיית ההורדות, Downloads) הוא העותק שלכם: ודאו שהוא שם, או הורידו אותו עכשיו. כדי לפנות מקום: ⚙️ הגדרות ← "טיולים קודמים" ← הורידו עותק ישן כקובץ (⬇️) ואז מחקו אותו (🗑️). אחר כך נסו שוב.</p>
-        <button class="primary-btn btn-secondary" data-act="bk" style="margin-top:0">📥 הורד גיבוי של הטיול הנוכחי</button>
+        <p>אין מספיק מקום באפליקציה לשמור עותק של "${escapeHtml(tripTitle())}" ב"🧳 הטיולים שלי", ולכן ${escapeHtml(what)} לא ${fem ? 'בוצעה' : 'בוצע'} ושום דבר לא נמחק: הטיול נשאר כמו שהוא.</p>
+        <p>קובץ הגיבוי (בתיקיית ההורדות, Downloads) הוא העותק שלכם: ודאו שהוא שם, או הורידו אותו עכשיו. כדי לפנות מקום: 🧳 הטיולים שלי (לחיצה על שם הטיול למעלה) ← הורידו כקובץ (⬇️) טיולים קודמים שכבר לא צריך באפליקציה, ומחקו אותם (🗑️). אחר כך נסו שוב.</p>
+        <button class="primary-btn btn-secondary" data-act="bk" style="margin-top:0">📥 הורד גיבוי של כל הטיולים</button>
         ${onContinue ? `<label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-top:10px;"><input type="checkbox" data-el="sure"><span>יש לי קובץ גיבוי של "${escapeHtml(tripTitle())}". להמשיך בלי עותק באפליקציה.</span></label>` : ''}
         <div class="dialog-actions">
           ${onContinue ? '<button class="primary-btn btn-danger" data-act="go" disabled>המשך בכל זאת</button>' : ''}
@@ -5441,38 +5720,338 @@ Rules:
       }
       return ov;
     }
+
+    // ---- opening a trip ----
+    let formHook = null;   // { trip, after(e) }: runs when the filled add form is saved in that trip (expense link, moving an expense)
+    // keepForm: the add form stays filled (the wrong-trip question → "עבור לטיול X"): amount in the same currency, same day
+    function openTrip(id, opts = {}) {
+      const list = readTrips(), t = list.find(x => x.id === id);
+      if (!t) { showToast('הטיול לא נמצא ברשימה', 'error'); return false; }
+      if (appData.settings.tripId && id === appData.settings.tripId) { showToast('הטיול הזה כבר פתוח'); return true; }
+      let data;
+      try { data = loadTripData(t.json); }
+      catch (e) { notifyDialog('⚠️ העותק פגום', `לא ניתן לפתוח את "${t.title}". אפשר להוריד אותו כקובץ (⬇️) ולשמור אותו.`); return false; }
+      if (!data.settings.tripId) data.settings.tripId = t.id;   // a row from before ids: keeps its id, so it is never doubled
+      const keepCur = opts.keepForm ? expCode() : null;
+      const hadId = !!appData.settings.tripId;
+      const newList = listWithOpen(list.filter(x => x !== t));
+      // 1) the list with the open trip in it, 2) the chosen trip as the open one. A failure at either step puts everything back.
+      if (!writeTrips(newList)) {
+        if (!hadId) delete appData.settings.tripId;
+        archiveFailDialog('פתיחת הטיול', null, true);
+        return false;
+      }
+      const prev = appData;
+      appData = data;
+      if (!persist()) {
+        appData = prev;
+        writeTrips(list); persist(); renderAll();
+        archiveFailDialog('פתיחת הטיול', null, true);
+        return false;
+      }
+      Object.keys(hotelDrafts).forEach(k => delete hotelDrafts[k]);
+      shareSt = { on: false, partner: '', repaid: 'no' };   // partners differ between trips
+      if (opts.keepForm) {
+        expCur = keepCur && keepCur !== curCode() ? keepCur : null;
+        if (formHook) formHook.trip = tripIdOf();
+      } else {
+        expCur = null; expDay = 'today'; payTouched = false; formHook = null;
+        ['inp-amount', 'inp-note'].forEach(k => { const el = document.getElementById(k); if (el) el.value = ''; });
+        const msg = document.getElementById('expense-msg'); if (msg) msg.style.display = 'none';   // a message about the other trip
+      }
+      renderAll();
+      renderTripArchive();
+      if (!opts.quiet) showToast('נפתח: ' + tripTitle());
+      try { Promise.resolve(refreshRates()).catch(() => {}); } catch (e) { /* offline or not available */ }   // this trip's rates may be months old: today's when online (an ended trip's new expenses use them)
+      return true;
+    }
+    // the earlier API (Settings → ↩️ in v60–v69): asks first
+    function restoreArchivedTrip(id) {
+      const t = readTrips().find(x => x.id === id); if (!t) return;
+      confirmDialog({ title: '↩️ פתיחת טיול', text: `לפתוח את "${t.title}"? הטיול הפתוח עכשיו יישמר ב"🧳 הטיולים שלי", כך ששום דבר לא יאבד.`, okLabel: 'פתח',
+        onOk: () => { if (openTrip(id)) showMsg('settings-msg', `${tripTitle()} נפתח`, 'ok', true); } });
+    }
+    function downloadTrip(id) {   // one trip, in the single-trip format (opens in any version of the app)
+      let json, slug;
+      if (id === tripIdOf()) { json = JSON.stringify(appData, null, 2); slug = tripSlug(); }
+      else { const t = readTrips().find(x => x.id === id); if (!t) return; json = t.json; slug = t.slug || entryMeta(t).slug || 'trip'; }
+      const name = backupFileName(slug);
+      downloadJson(json, name);
+      showMsg('settings-msg', `הקובץ הורד לתיקיית ההורדות: ${name}`, 'ok', true);
+      showToast(`⬇️ הורד: ${name}`);
+    }
+    const downloadArchivedTrip = downloadTrip;
+    function deleteTrip(id, onDone) {
+      if (id === tripIdOf()) { notifyDialog('🗑️ לא ניתן למחוק את הטיול הפתוח', 'כדי למחוק אותו, פתחו קודם טיול אחר מ"🧳 הטיולים שלי" (לחיצה על שם הטיול למעלה).'); return; }
+      const t = readTrips().find(x => x.id === id); if (!t) return;
+      const m = entryMeta(t), title = m.title || t.title;
+      const ov = openDialog(`
+        <h3 style="color:var(--accent-red);">🗑️ למחוק את "${escapeHtml(title)}"?</h3>
+        <p>הטיול יימחק מהאפליקציה לצמיתות, עם כל ההוצאות, המלונות, ההזמנות והקיזוזים שלו: ${escapeHtml(heN(m.count || 0, 'הוצאה אחת', 'הוצאות'))} · סה"כ ${ilsStr(m.total || 0, 0)}${m.start ? ' · ' + spanLabel(m.start, m.end) : ''}. אי אפשר לבטל.</p>
+        <p>מומלץ להוריד אותו קודם כקובץ. קבצי גיבוי שכבר הורדתם לא נמחקים.</p>
+        <button class="primary-btn btn-secondary" data-act="dl" style="margin-top:0">⬇️ הורד קודם את ${escapeHtml(title)}</button>
+        <div class="dialog-actions">
+          <button class="primary-btn btn-secondary" data-act="cancel">ביטול</button>
+          <button class="primary-btn btn-danger" data-act="ok">מחק לצמיתות</button>
+        </div>`);
+      ov.querySelector('[data-act=dl]').onclick = () => downloadTrip(id);
+      ov.querySelector('[data-act=cancel]').onclick = () => { ov.remove(); if (onDone) onDone(); };
+      ov.querySelector('[data-act=ok]').onclick = () => {
+        ov.remove();
+        if (writeTrips(readTrips().filter(x => x.id !== id))) showToast(`🗑️ ${title} נמחק`);
+        renderTripArchive(); renderBackupUi();
+        if (onDone) onDone();
+      };
+    }
+    function deleteArchivedTrip(id) { deleteTrip(id); }
+
+    // ---- the list: 🔜 upcoming · ✈️ now · 🏠 earlier ----
+    function spanLabel(s, e) {
+      if (!s) return '';
+      const y = (e || s).slice(0, 4);
+      return ltr(`${ddmm(s)}–${ddmm(e || s)}`) + ' ' + y;
+    }
+    function tripRows() {
+      const today = dateToIso(new Date()), me = tripIdOf(), rows = [];
+      { // the open trip: as the home screen shows it
+        const r = tripRange();
+        let ils = 0; appData.expenses.forEach(e => { ils += expIls(e, myAmt(e)); });
+        rows.push({ id: me, open: true, title: tripTitle(), flag: rateOf(curCode()).flag || '🌍', start: r.start, end: r.end, total: ils, count: appData.expenses.length });
+      }
+      readTrips().forEach(t => {
+        if (t.id === me) return;
+        const m = entryMeta(t);
+        rows.push({ id: t.id, open: false, copy: !!t.copy, broken: !!m.broken, title: m.title || t.title, flag: m.flag, start: m.start, end: m.end, total: m.total, count: m.count, at: t.at });
+      });
+      rows.forEach(x => { x.group = !x.start || !x.end ? 'past' : x.start > today ? 'future' : x.end < today ? 'past' : 'now'; });
+      return rows;
+    }
+    const TRIP_GROUPS = [['future', '🔜 עתידיים'], ['now', '✈️ עכשיו'], ['past', '🏠 קודמים']];
+    function tripListHtml() {
+      const rows = tripRows();
+      const row = x => `<div class="trip-row${x.open ? ' is-open' : ''}">
+          <div class="trip-main">
+            <div class="trip-name"><span class="trip-flag">${escapeHtml(x.flag || '🌍')}</span><b>${escapeHtml(x.title)}</b>${x.open ? '<span class="trip-badge">פתוח עכשיו</span>' : ''}${x.copy ? '<span class="trip-badge other">גרסה נוספת</span>' : ''}${x.broken ? '<span class="trip-badge other">פגום</span>' : ''}</div>
+            <div class="trip-sub">${[x.start ? spanLabel(x.start, x.end) : '', ilsStr(x.total || 0, 0), escapeHtml(heN(x.count || 0, 'הוצאה אחת', 'הוצאות'))].filter(Boolean).join(' · ')}</div>
+          </div>
+          <div class="trip-acts">
+            ${x.open || x.broken ? '' : `<button type="button" class="trip-go" data-id="${escapeHtml(x.id)}" data-tact="open" onclick="tripAct(this)">↩️ פתח</button>`}
+            <button type="button" data-id="${escapeHtml(x.id)}" data-tact="dl" onclick="tripAct(this)" aria-label="הורד קובץ של הטיול">⬇️ קובץ</button>
+            ${x.open ? '' : `<button type="button" data-id="${escapeHtml(x.id)}" data-tact="del" onclick="tripAct(this)" aria-label="מחק את הטיול">🗑️</button>`}
+          </div>
+        </div>`;
+      return TRIP_GROUPS.map(([g, label]) => {
+        let list = rows.filter(x => x.group === g);
+        if (!list.length) return '';
+        list = list.sort((a, b) => g === 'future' ? String(a.start).localeCompare(String(b.start)) : String(b.end || '').localeCompare(String(a.end || '')));
+        return `<div class="trip-group"><div class="trip-group-h">${label}</div>${list.map(row).join('')}</div>`;
+      }).join('');
+    }
+    function tripAct(btn) {
+      const id = btn.dataset.id, act = btn.dataset.tact, inSheet = !!btn.closest('.overlay');
+      if (act === 'open') {
+        if (openTrip(id)) {
+          const ov = btn.closest('.overlay'); if (ov) ov.remove();
+          const home = document.getElementById('nav-home');
+          if (home && !onHome()) switchTab('home', home);
+        }
+      } else if (act === 'dl') downloadTrip(id);
+      else if (act === 'del') deleteTrip(id, inSheet ? openTripsSheet : null);
+    }
+    function openTripsSheet() {
+      const ov = openDialog(`
+        <h3>🧳 הטיולים שלי</h3>
+        <div class="trips-list" data-el="list">${tripListHtml()}</div>
+        <p class="trips-note">פתיחת טיול שומרת את הטיול הפתוח ברשימה. לכל טיול ההגדרות שלו, וגם טיול שהסתיים אפשר לערוך (למשל דוח שהגיע אחרי החזרה).</p>
+        <div class="dialog-actions">
+          <button class="primary-btn btn-secondary" data-act="new">🧳 טיול חדש</button>
+          <button class="primary-btn" data-act="ok">סגור</button>
+        </div>`);
+      ov.querySelector('.dialog').classList.add('wide');
+      ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
+      ov.querySelector('[data-act=new]').onclick = () => { ov.remove(); openNewTrip(); };
+      return ov;
+    }
     function renderTripArchive() {
       const box = document.getElementById('trip-archive');
       if (!box) return;
-      const cur = tripIdOf(), list = readTrips();
-      box.innerHTML = list.length ? list.map(t => `<div class="snap-row"><div>${escapeHtml(t.title)}${t.id === cur ? ' <b>(הטיול הנוכחי)</b>' : ''}<small>${t.start ? escapeHtml(ddmm(t.start) + ' – ' + ddmm(t.end)) + ' · ' : ''}${escapeHtml(t.info || '')} · נשמר ${escapeHtml(dateLabel(t.at))}</small></div>
-          <span style="display:flex; gap:6px; flex-wrap:wrap;"><button onclick="downloadArchivedTrip('${escapeHtml(t.id)}')" aria-label="הורד קובץ">⬇️ קובץ</button>${t.id === cur ? '' : `<button onclick="restoreArchivedTrip('${escapeHtml(t.id)}')">↩️ פתח</button>`}<button onclick="deleteArchivedTrip('${escapeHtml(t.id)}')" aria-label="מחק">🗑️</button></span></div>`).join('')
-        : '<p style="font-size:0.8rem;color:var(--text-muted);">כשתתחילו טיול חדש, עותק מלא של הטיול הנוכחי יישמר כאן.</p>';
+      box.innerHTML = tripListHtml();
     }
-    const archivedTrip = id => readTrips().find(t => t.id === id);
-    function downloadArchivedTrip(id) {
-      const t = archivedTrip(id); if (!t) return;
-      const name = backupFileName(t.slug || 'trip');
-      downloadJson(t.json, name);
-      showMsg('settings-msg', `הקובץ הורד לתיקיית ההורדות: ${name}`);
+    // home: the open trip has ended (its flight home / last booking is in the past)
+    function renderPastBanner() {
+      const el = document.getElementById('past-trip-banner');
+      if (!el) return;
+      const r = tripRange(), show = r.fromBookings && r.end < dateToIso(new Date()) && hasUserData();
+      el.hidden = !show;
+      el.innerHTML = show ? `<span id="past-trip-text">🏠 טיול שהסתיים · ${escapeHtml(ltr(ddmm(r.start) + '–' + ddmm(r.end)))}</span><button type="button" onclick="openTripsSheet()">🧳 הטיולים שלי</button>` : '';   // empty while hidden
     }
-    function restoreArchivedTrip(id) {
-      const t = archivedTrip(id); if (!t) return;
-      confirmDialog({ title: '↩️ פתיחת טיול קודם', text: `לפתוח את "${t.title}" במקום הטיול הנוכחי? הטיול הנוכחי יישמר ברשימת הטיולים הקודמים, כך ששום דבר לא יאבד.`, okLabel: 'פתח',
+    const tripEnded = () => { const r = tripRange(); return !!r.fromBookings && r.end < dateToIso(new Date()); };
+
+    // ---- the wrong-trip question: a day outside the open trip that another trip in the list covers ----
+    const tripNameIn = t => String(t || '').replace(/^טיול\s+/, '');   // "לטיול יפן 2026", not "לטיול טיול יפן 2026"
+    function otherTripFor(day) {
+      if (!ISO_DATE.test(day || '')) return null;
+      const r = tripRange();
+      if (day >= r.start && day <= r.end) return null;
+      const me = tripIdOf();
+      for (const t of readTrips()) {
+        if (t.copy || t.id === me) continue;
+        const m = entryMeta(t);
+        if (!m.broken && m.start && m.end && day >= m.start && day <= m.end) return { t, m };
+      }
+      return null;
+    }
+    // here(): save in the open trip · go(): open that trip (null: not offered) · cancel()
+    function tripGuardDialog(hit, day, { here, go, cancel, note }) {
+      const name = tripNameIn(hit.m.title);
+      const ov = openDialog(`
+        <h3>📅 התאריך ${ddmm(day)} שייך לטיול ${escapeHtml(name)}</h3>
+        <p>${escapeHtml(hit.m.title)}: ${spanLabel(hit.m.start, hit.m.end)}. הטיול הפתוח עכשיו: ${escapeHtml(tripTitle())}.</p>
+        ${note ? `<p style="font-size:0.8rem;">${escapeHtml(note)}</p>` : ''}
+        <div class="guard-acts">
+          <button class="primary-btn" data-act="here">הוסף לטיול הפתוח</button>
+          ${go ? `<button class="primary-btn btn-secondary" data-act="go">עבור לטיול ${escapeHtml(name)}</button>` : ''}
+          <button class="primary-btn btn-secondary" data-act="cancel">ביטול</button>
+        </div>`);
+      ov.querySelector('[data-act=here]').onclick = () => { ov.remove(); here(); };
+      if (go) ov.querySelector('[data-act=go]').onclick = () => { ov.remove(); go(); };
+      ov.querySelector('[data-act=cancel]').onclick = () => { ov.remove(); if (cancel) cancel(); };
+      return ov;
+    }
+    // "עבור לטיול X" from the add form (or an expense link): the form stays filled, one more tap on save
+    function switchKeepingForm(id) {
+      if (!openTrip(id, { keepForm: true })) return;
+      const home = document.getElementById('nav-home');
+      if (home && !onHome()) switchTab('home', home);
+      renderExpDay(); renderExpCurrency(); renderAddShare();
+      showMsg('expense-msg', `עברת ל${tripTitle()}. הטופס נשאר מלא: לחצו "שמור הוצאה".`, 'warn');
+      const amt = document.getElementById('inp-amount'); if (amt) amt.scrollIntoView({ block: 'center' });
+    }
+    // "עבור לטיול X" from editing: the expense goes into X's add form; saving it there removes it from the trip it came from
+    function moveExpenseToTrip(id, e, v) {
+      const fromId = tripIdOf(), fromTitle = tripTitle(), origId = e.id;
+      if (!openTrip(id, { quiet: true })) return;
+      const home = document.getElementById('nav-home');
+      if (home && !onHome()) switchTab('home', home);
+      document.getElementById('inp-amount').value = String(Math.abs(v.amount));
+      document.getElementById('inp-note').value = v.note && v.note !== v.cat ? v.note : '';
+      expCur = v.cur !== curCode() ? v.cur : null;
+      const t = dateToIso(new Date());
+      expDay = v.day === t ? 'today' : v.day === addDaysIso(t, -1) ? 'yesterday' : v.day;
+      pickCatChip(v.cat);
+      renderExpDay(); renderExpCurrency(); renderAddShare();
+      const chip = document.querySelector(`#pay-grid .chip-btn[data-val="${v.pay}"]`);
+      if (chip && chip.style.display !== 'none') {
+        payTouched = true;
+        document.querySelectorAll('#pay-grid .chip-btn').forEach(b => b.classList.toggle('selected', b === chip));
+        renderPayAutoNote(null); updateLivePreview();
+      }
+      formHook = { trip: tripIdOf(), after: () => removeFromListedTrip(fromId, origId, fromTitle) };
+      showToast('נפתח: ' + tripTitle());
+      showMsg('expense-msg', `↪️ "${v.note || v.cat}" מ${fromTitle} מחכה בטופס. לחצו "שמור הוצאה": היא תירשם כאן ותימחק מ${fromTitle}.`, 'warn');
+      document.getElementById('inp-amount').scrollIntoView({ block: 'center' });
+    }
+    function removeFromListedTrip(tripId, expId, title) {
+      let ok = false;
+      try {
+        const list = readTrips(), t = list.find(x => x.id === tripId);
+        if (t) {
+          const d = loadTripData(t.json), ex = d.expenses.find(x => x.id === expId);
+          if (ex && withTrip(d, () => removeExpenseRecord(ex))) {
+            const n = tripEntry(d, { copy: t.copy || undefined });
+            ok = writeTrips(list.map(x => x === t ? n : x));
+          }
+        }
+      } catch (err) { console.error(err); }
+      if (ok) showToast(`✓ ההוצאה הועברה לכאן ונמחקה מ${title}`);
+      else notifyDialog('⚠️ ההוצאה נשמרה פעמיים', `ההוצאה נשמרה כאן, אבל לא נמחקה מ${title}. פתחו את ${title} ומחקו אותה שם.`);
+      renderTripArchive();
+    }
+
+    // ---- backup reminder: one fingerprint for all trips, whichever is open ----
+    function readBackupMeta() {
+      try { const m = JSON.parse(localStorage.getItem(BACKUP_META_KEY)); if (m && typeof m === 'object' && !Array.isArray(m)) return m; } catch (e) { /* none yet */ }
+      return null;
+    }
+    function writeBackupMeta(m) { try { localStorage.setItem(BACKUP_META_KEY, JSON.stringify(m)); return true; } catch (e) { return false; } }
+    function allPrint(openOnly) {
+      const parts = [];
+      if (keepOpenTrip()) parts.push([tripIdOf(), dataPrint()]);
+      if (!openOnly) readTrips().forEach(t => parts.push([t.id, entryMeta(t).print || '']));
+      parts.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+      return hashStr(JSON.stringify(parts));
+    }
+
+    // ---- the backup file: every trip. The open trip's own fields at the top (older versions import it as a single trip),
+    // the other trips under "allTrips" ----
+    function allTripsBackup() {
+      if (keepOpenTrip() && !appData.settings.tripId) { appData.settings.tripId = adoptTripId(); persist(); }
+      const trips = readTrips().map(t => {
+        const x = { id: t.id, title: t.title, slug: t.slug, at: t.at };
+        if (t.copy) x.copy = true;
+        try { x.data = JSON.parse(t.json); } catch (e) { x.json = t.json; }   // unreadable: kept as it is
+        return x;
+      });
+      return Object.assign({}, appData, { allTrips: { format: ALL_TRIPS_FORMAT, v: 1, app: 70, at: new Date().toISOString(), open: appData.settings.tripId || null, trips } });
+    }
+    function importAllTrips(parsed) {
+      const { allTrips, ...openRaw } = parsed;
+      let open;
+      try { open = normalize(openRaw); withTrip(open, () => wallet()); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
+      const fileTrips = (Array.isArray(allTrips.trips) ? allTrips.trips : []).map(x => {
+        if (!x || !x.id) return null;
+        const json = x.data && typeof x.data === 'object' ? JSON.stringify(x.data) : typeof x.json === 'string' ? x.json : null;
+        if (!json) return null;
+        const t = { id: String(x.id), title: String(x.title || 'טיול'), slug: String(x.slug || ''), at: x.at || new Date().toISOString(), json };
+        if (x.copy) t.copy = true;
+        return t;
+      }).filter(Boolean);
+      if (!open.settings.tripId) open.settings.tripId = newTripId();
+      const metas = fileTrips.map(entryMeta);
+      const openTitle = withTrip(open, () => tripTitle());
+      const nExp = open.expenses.length + metas.reduce((s, m) => s + (m.count || 0), 0);
+      const names = [openTitle].concat(metas.map(m => m.title));
+      confirmDialog({
+        title: '📤 ייבוא גיבוי של כל הטיולים',
+        text: `בקובץ ${heN(names.length, 'טיול אחד', 'טיולים')} (${names.join(', ')}), ${heN(nExp, 'הוצאה אחת', 'הוצאות')} בסך הכל. ייפתח: ${openTitle}. טיול שכבר נמצא במכשיר מתעדכן לגרסה שבקובץ; אם הגרסה במכשיר שונה, היא נשמרת ברשימה כ"גרסה נוספת". טיולים שאינם בקובץ נשארים. להמשיך?`,
+        okLabel: 'ייבא',
         onOk: () => {
-          let data;
-          try { data = normalize(JSON.parse(t.json)); } catch (e) { showMsg('settings-msg', 'העותק פגום ולא ניתן לפתוח', 'error'); return; }
-          if (!archiveCurrentTrip()) { archiveFailDialog('פתיחת הטיול הקודם'); return; }
-          if (!data.settings.tripId) data.settings.tripId = t.id;   // an older copy: saving it again updates this same entry
-          saveSafetyCopy('לפני פתיחת טיול קודם');
-          appData = data; wallet(); saveData();
-          showMsg('settings-msg', `${t.title} נפתח`);
-        } });
+          saveSafetyCopy('לפני ייבוא');
+          let rest = listWithOpen(readTrips());          // the device's trips, the open one included
+          const ids = new Set();
+          const incoming = [];
+          fileTrips.forEach(t => { const x = ids.has(t.id) ? asCopy(t) : t; ids.add(x.id); incoming.push(x); });
+          incoming.concat([{ id: open.settings.tripId, data: open }]).forEach(t => {
+            let d = t.data; if (!d) { try { d = loadTripData(t.json); } catch (e) { d = null; } }
+            if (d) { d.settings.tripId = t.id; rest = resolveSameId(rest, d); }
+            else rest = rest.map(x => goodTrip(x) && x.id === t.id ? asCopy(x) : x);
+          });
+          const sameAsOpen = t => { try { return sameTripData(loadTripData(t.json), open); } catch (e) { return false; } };
+          const newList = incoming.filter(t => t.id !== open.settings.tripId || !sameAsOpen(t)).map(t => t.id === open.settings.tripId ? asCopy(t) : t).concat(rest);
+          const oldList = readTrips();
+          if (!writeTrips(newList)) { archiveFailDialog('הייבוא'); return; }
+          const prev = appData;
+          appData = open;
+          repairTicketDates();   // what the next start would do, done now (S70-08)
+          if (!persist()) { appData = prev; writeTrips(oldList); persist(); renderAll(); archiveFailDialog('הייבוא'); return; }
+          settleAfterImport();
+          expCur = null; expDay = 'today'; payTouched = false; formHook = null; shareSt = { on: false, partner: '', repaid: 'no' };
+          Object.keys(hotelDrafts).forEach(k => delete hotelDrafts[k]);
+          saveData();
+          showMsg('settings-msg', `יובאו ${heN(names.length, 'טיול אחד', 'טיולים')}. פתוח עכשיו: ${tripTitle()}`);
+          backfillDayRates({ force: true });
+        }
+      });
     }
-    function deleteArchivedTrip(id) {
-      const t = archivedTrip(id); if (!t) return;
-      confirmDialog({ title: '🗑️ מחיקת עותק', text: `למחוק את העותק של "${t.title}" מהאפליקציה? קבצי גיבוי שהורדתם לא נמחקים.`, okLabel: 'מחק', danger: true,
-        onOk: () => { writeTrips(readTrips().filter(x => x.id !== id)); renderTripArchive(); } });
+    // after an import of a single trip: the open trip is never also in the list
+    function settleListAfterImport() {
+      if (!appData.settings.tripId) return;
+      const list = readTrips(), next = resolveSameId(list, appData);
+      if (next.length !== list.length || next.some((t, i) => t !== list[i])) writeTrips(next);
+    }
+    // right after an import: everything the next start would do (ticket dates, the id, the list), so a restart changes nothing
+    function settleAfterImport() {
+      try { migrateTrips(); } catch (e) { console.error(e); }
     }
 
     // First time the app is opened each day: keep a copy of the data as it stands (newest first, 2 days)
@@ -5499,20 +6078,45 @@ Rules:
       }
       catch (e) { return ''; }
     }
+    // the trip a copy belongs to (null: a copy from before trip ids, taken as the open trip's) and its title
+    const snapTitleCache = new Map();
+    function snapTrip(json) {
+      if (snapTitleCache.has(json)) return snapTitleCache.get(json);
+      let r = { id: null, title: '' };
+      try { const d = normalize(JSON.parse(json)); r = { id: d.settings.tripId || null, title: withTrip(d, () => tripTitle()) }; } catch (e) { /* unreadable */ }
+      if (snapTitleCache.size > 20) snapTitleCache.clear();
+      snapTitleCache.set(json, r);
+      return r;
+    }
+    const snapOfOtherTrip = json => { const t = snapTrip(json); return !!(t.id && appData.settings.tripId && t.id !== appData.settings.tripId); };
     function restoreSnapshot(id) {
       const snaps = readSnaps();
       const snap = id === 'safety' ? snaps.safety : snaps.days.find(d => d.day === id);
       if (!snap) return;
+      const other = snapOfOtherTrip(snap.json), st = snapTrip(snap.json);
       confirmDialog({
         title: 'שחזור עותק',
-        text: `לשחזר את העותק מ-${dateLabel(snap.at)} (${snapInfo(snap.json).replace('\n', ', ')})? הנתונים הנוכחיים יוחלפו, אבל יישמר עותק שלהם לפני כן.`,
+        text: other
+          ? `העותק מ-${dateLabel(snap.at)} שייך ל"${st.title}" (${snapInfo(snap.json).replace('\n', ', ')}). "${st.title}" ייפתח והעותק ישוחזר בו. הטיול הפתוח עכשיו (${tripTitle()}) נשמר ב"🧳 הטיולים שלי". אם הגרסה של "${st.title}" שכבר ברשימה שונה מהעותק, היא נשמרת שם כ"גרסה נוספת", כך שאפשר לחזור אליה.`
+          : `לשחזר את העותק מ-${dateLabel(snap.at)} (${snapInfo(snap.json).replace('\n', ', ')})? הנתונים הנוכחיים יוחלפו, אבל יישמר עותק שלהם לפני כן.`,
         okLabel: 'שחזר',
         onOk: () => {
           let data;
           try { data = normalize(JSON.parse(snap.json)); }
           catch (e) { showMsg('settings-msg', 'העותק פגום ולא ניתן לשחזר', 'error'); return; }
+          if (other) {   // a copy of another trip: that trip is opened first (never written over the open one)
+            if (readTrips().some(t => t.id === st.id)) {
+              if (!openTrip(st.id, { quiet: true })) return;
+              // its version before the restore stays in the list as "גרסה נוספת" (not only in the one safety slot)
+              if (hasUserData() && !sameTripData(appData, data)) {
+                if (!writeTrips(readTrips().concat([asCopy(tripEntry(appData))]))) { archiveFailDialog('השחזור'); return; }
+              }
+            }
+            else if (!writeTrips(listWithOpen(readTrips()))) { archiveFailDialog('השחזור'); return; }
+          } else if (!data.settings.tripId && appData.settings.tripId) data.settings.tripId = appData.settings.tripId;   // a copy from before ids: still this trip
           saveSafetyCopy('לפני שחזור');
           appData = data;
+          repairTicketDates();
           wallet();
           saveData();
           showMsg('settings-msg', 'העותק שוחזר');
@@ -5520,21 +6124,24 @@ Rules:
       });
     }
 
+    // the last backup file (of all trips): the newer of the shared record and the open trip's own (older versions kept it per trip)
     function backupAgeMs() {
-      const t = appData.settings.lastBackup ? new Date(appData.settings.lastBackup).getTime() : NaN;
-      return isNaN(t) ? Infinity : Date.now() - t;
+      const m = readBackupMeta();
+      const ts = [m && m.lastBackup, appData.settings.lastBackup].map(x => x ? new Date(x).getTime() : NaN).filter(x => !isNaN(x));
+      return ts.length ? Date.now() - Math.max(...ts) : Infinity;
     }
-    // fingerprint of the trip's money data: a reminder is needed only when it differs from the last backup file's
-    function dataPrint() {
-      const j = JSON.stringify([appData.expenses, appData.splits, appData.hotels, appData.reservations, appData.balances]);
-      let h = 5381; for (let i = 0; i < j.length; i++) h = ((h << 5) + h + j.charCodeAt(i)) | 0;
-      return (h >>> 0).toString(36) + '.' + j.length;
+    const lastBackupIso = () => { const m = readBackupMeta(), a = m && m.lastBackup, b = appData.settings.lastBackup; return !a ? b : !b ? a : (new Date(a) > new Date(b) ? a : b); };
+    // a reminder is needed only when the data of the trips differs from the last backup file's (opening another trip is no change)
+    function changedSinceBackup() {
+      const m = readBackupMeta();
+      if (m && m.print) return m.print !== allPrint();
+      return !appData.settings.backupPrint || appData.settings.backupPrint !== dataPrint();
     }
-    function changedSinceBackup() { return !appData.settings.backupPrint || appData.settings.backupPrint !== dataPrint(); }
     function markBackedUp() {
       appData.settings.lastBackup = new Date().toISOString();
       appData.settings.backupPrint = dataPrint();
       persist();
+      writeBackupMeta({ lastBackup: appData.settings.lastBackup, print: allPrint() });
       renderBackupUi();
     }
     function ageText(ms) {
@@ -5558,10 +6165,11 @@ Rules:
       const st = document.getElementById('backup-status');
       if (!st) return;
       const snaps = readSnaps();
-      st.textContent = (age === Infinity ? '📄 גיבוי לקובץ: עדיין לא בוצע' : `📄 גיבוי לקובץ אחרון: ${dateLabel(appData.settings.lastBackup)}`) +
+      st.textContent = (age === Infinity ? '📄 גיבוי לקובץ: עדיין לא בוצע' : `📄 גיבוי לקובץ אחרון (כל הטיולים): ${dateLabel(lastBackupIso())}`) +
         `\n🗂️ עותקים לשחזור: עד ${SNAP_LIST_MAX} האחרונים`;
-      let rows = snaps.days.map(d => ({ id: d.day, at: d.at, title: dateLabel(d.at), sub: snapInfo(d.json) }));
-      if (snaps.safety) rows.push({ id: 'safety', at: snaps.safety.at, title: `${snaps.safety.label} · ${dateLabel(snaps.safety.at)}`, sub: snapInfo(snaps.safety.json) });
+      const ofTrip = json => snapOfOtherTrip(json) ? snapTrip(json).title + ' · ' : '';   // a copy of another trip says which
+      let rows = snaps.days.map(d => ({ id: d.day, at: d.at, title: ofTrip(d.json) + dateLabel(d.at), sub: snapInfo(d.json) }));
+      if (snaps.safety) rows.push({ id: 'safety', at: snaps.safety.at, title: `${ofTrip(snaps.safety.json)}${snaps.safety.label} · ${dateLabel(snaps.safety.at)}`, sub: snapInfo(snaps.safety.json) });
       rows = rows.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, SNAP_LIST_MAX);   // newest first, 2 at most
       document.getElementById('snapshot-list').innerHTML = rows.length
         ? rows.map(r => `<div class="snap-row"><div>${escapeHtml(r.title)}<small>${escapeHtml(r.sub)}</small></div><button onclick="restoreSnapshot('${escapeHtml(r.id)}')">שחזר</button></div>`).join('')
@@ -5634,8 +6242,8 @@ Rules:
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
-    function exportData() {   // always a direct download (no share sheet)
-      const json = JSON.stringify(appData, null, 2);
+    function exportData() {   // always a direct download (no share sheet); every trip in one file
+      const json = JSON.stringify(allTripsBackup(), null, 2);
       const filename = backupFileName(tripSlug());
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
       const a = document.createElement('a');
@@ -5643,7 +6251,8 @@ Rules:
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       markBackedUp();
-      showMsg('settings-msg', `קובץ הגיבוי הורד לתיקיית ההורדות (Downloads): ${filename}`);
+      const n = 1 + readTrips().length;
+      showMsg('settings-msg', `קובץ הגיבוי${n > 1 ? ` (${n} טיולים)` : ''} הורד לתיקיית ההורדות (Downloads): ${filename}`);
       return true;
     }
 
@@ -5687,6 +6296,7 @@ Rules:
           if (grp) netL.forEach(n => rows.push(['סיכום', '', '', `⚖️ מאזן הקיזוזים – ${n.who}`, '', '', '', '', '', '', n.owesMe ? 'חייבים לכם' : 'אתם חייבים', n.text]));
           rows.push(crRow('חיובי אשראי בזמן הטיול', CR.trip));
           if (CR.pre.length) rows.push(crRow('חיובי אשראי לפני הטיול', CR.pre, billNote(CR.pre, CR.bill).replace(/^ · /, '')));
+          if (CR.post.length) rows.push(crRow('חיובי אשראי אחרי הטיול', CR.post, billNote(CR.post, CR.bill).replace(/^ · /, '')));
           if (CR.billed.length && CR.due.length) rows.push(crRow(`חיובי אשראי שיחויבו ב-${ddmm(CR.bill.next)}`, CR.due, 'עוד לא חויבו'));
         }
       }
@@ -5751,7 +6361,7 @@ Rules:
       const CR = creditData();
       const creditSec = !CR.items.length ? '' : `<section class="card page"><h2>💳 חיובי אשראי</h2>
 <div class="sub">סה"כ ≈ <b>${esc(ilsStr(CR.total, 0))}</b> · ${esc(Object.entries(CR.byCur).map(([c, v]) => money(v, c)).join(' + '))} · ${heN(CR.items.length, 'חיוב אחד', 'חיובים')} · כולל עמלת אשראי, לפי השער</div>
-<div class="sub">בזמן הטיול ${esc(ilsStr(CR.tripIls, 0))}${CR.pre.length ? ` · לפני הטיול ${esc(ilsStr(CR.preIls, 0))}${esc(billNote(CR.pre, CR.bill))}` : ''}${CR.billed.length && CR.due.length ? ` · יחויב ב-${esc(ddmm(CR.bill.next))}: ${esc(ilsStr(CR.dueIls, 0))}` : ''}${CR.shared.length && !isSolo() ? ` · מזה החלק של ${esc(othersLabel(sharedNames(CR.shared.map(x => x.e))))} ${esc(ilsStr(CR.theirIls, 0))} (נכנס לקיזוזים)` : ''}</div>${CR.shared.length && !isSolo() ? (isGroup() && splitNetLines().length ? splitNetLines().map(n => `<div class="sub">⚖️ מאזן הקיזוזים: ${esc(n.text)}</div>`).join('')   // a group: one line per party
+<div class="sub">בזמן הטיול ${esc(ilsStr(CR.tripIls, 0))}${CR.pre.length ? ` · לפני הטיול ${esc(ilsStr(CR.preIls, 0))}${esc(billNote(CR.pre, CR.bill))}` : ''}${CR.post.length ? ` · אחרי הטיול ${esc(ilsStr(CR.postIls, 0))}${esc(billNote(CR.post, CR.bill))}` : ''}${CR.billed.length && CR.due.length ? ` · יחויב ב-${esc(ddmm(CR.bill.next))}: ${esc(ilsStr(CR.dueIls, 0))}` : ''}${CR.shared.length && !isSolo() ? ` · מזה החלק של ${esc(othersLabel(sharedNames(CR.shared.map(x => x.e))))} ${esc(ilsStr(CR.theirIls, 0))} (נכנס לקיזוזים)` : ''}</div>${CR.shared.length && !isSolo() ? (isGroup() && splitNetLines().length ? splitNetLines().map(n => `<div class="sub">⚖️ מאזן הקיזוזים: ${esc(n.text)}</div>`).join('')   // a group: one line per party
   : `<div class="sub">⚖️ מאזן הקיזוזים: ${esc(splitNetLines().map(n => n.text).join(' · ') || 'מאוזן ✔️')}</div>`) : ''}
 <div class="tw"><table class="items"><tr><th>תאריך</th><th>תיאור</th><th class="amt">חיוב</th></tr>${CR.items.map(x => `<tr${x.pre ? ' class="muted"' : ''}><td>${esc(x.d ? ddmm(x.d) : '')}</td><td>${esc((CAT_ICONS[x.e.category] || '') + ' ' + (x.e.note || x.e.category))}${isRefund(x.e) ? ' <span class="ils">· ↩️ זיכוי לכרטיס</span>' : ''}${x.pre ? ' <span class="ils">· לפני הטיול</span>' : ''}${x.billed ? ' <span class="ils">· ✓ חויב</span>' : ''}${x.their && !isSolo() ? `<div class="ils">🤝 ${esc(theirPartOf(x.e))} ${esc(money(x.their, x.e.currency))} · ${backTxt(x.back)}</div>` : ''}</td><td class="amt">${esc(money(x.e.amount, x.e.currency))}${x.e.currency === 'ILS' ? '' : ` <span class="ils">(${esc(ilsStr(x.ils, 0))})</span>`}</td></tr>`).join('')}</table></div>
 </section>`;
@@ -6018,6 +6628,7 @@ ${opts && opts.exec ? '' : creditSec}
         let parsed;
         try { parsed = JSON.parse(reader.result); }
         catch (e) { showMsg('settings-msg', 'הקובץ אינו JSON תקין', 'error'); return; }
+        if (parsed && typeof parsed === 'object' && parsed.allTrips && parsed.allTrips.format === ALL_TRIPS_FORMAT) { importAllTrips(parsed); return; }   // v70+: every trip
         const looksRight = parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
           ['expenses', 'settings', 'balances', 'hotels', 'splits'].some(k => k in parsed);
         if (!looksRight) { showMsg('settings-msg', 'זה לא קובץ גיבוי של האפליקציה', 'error'); return; }
@@ -6025,7 +6636,7 @@ ${opts && opts.exec ? '' : creditSec}
         try { data = normalize(parsed); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
         confirmDialog({
           title: 'ייבוא גיבוי',
-          text: `הגיבוי מכיל ${heN(data.expenses.length, 'הוצאה אחת', 'הוצאות')}, ${heN(data.hotels.length, 'מלון אחד', 'מלונות')}, ${heN(data.reservations.length, 'הזמנה אחת', 'הזמנות')} ו${data.splits.length === 1 ? 'קיזוז אחד' : `-${data.splits.length} קיזוזים`}. הנתונים הנוכחיים יוחלפו. להמשיך?`,
+          text: `הגיבוי מכיל ${heN(data.expenses.length, 'הוצאה אחת', 'הוצאות')}, ${heN(realHotels(data).length, 'מלון אחד', 'מלונות')}, ${heN(data.reservations.length, 'הזמנה אחת', 'הזמנות')} ו${data.splits.length === 1 ? 'קיזוז אחד' : `-${data.splits.length} קיזוזים`}. הנתונים הנוכחיים יוחלפו. להמשיך?`,
           okLabel: 'ייבא',
           onOk: () => {
             if (!archiveCurrentTrip()) { archiveFailDialog('הייבוא', doImport); return; }
@@ -6036,8 +6647,12 @@ ${opts && opts.exec ? '' : creditSec}
             saveSafetyCopy('לפני ייבוא');
             const prev = appData;
             appData = data;
+            repairTicketDates();   // what the next start would do, done now
             wallet();
             if (!persist()) { appData = prev; persist(); renderAll(); showMsg('settings-msg', 'הייבוא נכשל: אין מספיק מקום לשמירה במכשיר. הנתונים הקודמים נשמרו.', 'error'); return; }
+            settleListAfterImport();
+            settleAfterImport();
+            expCur = null; expDay = 'today'; payTouched = false; formHook = null;
             saveData();
             showMsg('settings-msg', 'הגיבוי יובא בהצלחה!');
             backfillDayRates({ force: true });   // older expenses in the backup without their day's rate: looked up when online
@@ -6088,7 +6703,7 @@ ${opts && opts.exec ? '' : creditSec}
           <div class="nt-box clear"><b>🧹 יתחיל מאפס</b>
             💸 הוצאות (${appData.expenses.length}) · 🏨 מלונות (${appData.hotels.length}) · 📅 הזמנות (${appData.reservations.length}) · ⚖️ קיזוזים (${appData.splits.length})<br>👛 יתרות ${layaOn() ? 'מזומן, LAYA ו-Suica' : 'מזומן ו-Suica'} בכל המטבעות<br>💳 LAYA מתחיל כבוי (מדליקים ב-⚙️ הגדרות אם יש כרטיס)<br>✋ שערים שהוזנו ידנית יחזרו לשערים אוטומטיים</div>
           <div class="nt-box keep"><b>✔ נשאר כמו שהוא</b>
-            👥 שמות לקיזוז · 💳 עמלת אשראי · סכומי אמצעי התשלום האוטומטי<br>💾 הגיבויים הפנימיים (אפשר לחזור לטיול הקודם)</div>
+            👥 שמות לקיזוז · 💳 עמלת אשראי · סכומי אמצעי התשלום האוטומטי<br>🧳 "${escapeHtml(oldTitle)}" נשמר ב"הטיולים שלי" (פותחים אותו בלחיצה על שם הטיול למעלה)</div>
           <button class="primary-btn btn-green" data-act="start" style="margin-top:4px"></button>
           <button class="nt-back" data-act="back3">→ חזרה</button>
         </div>`);
@@ -6139,8 +6754,10 @@ ${opts && opts.exec ? '' : creditSec}
 
     function startNewTrip({ currency, name, year, solo, mode }) {
       if (!DEFAULT_RATES[currency]) currency = curCode();
-      // the finished trip stays in "טיולים קודמים": no room for that copy → stop before anything is cleared
-      if (!archiveCurrentTrip()) { archiveFailDialog('התחלת הטיול החדש'); return false; }
+      // the finished trip stays in "🧳 הטיולים שלי": no room for that copy → stop before anything is cleared.
+      // A trip with nothing of the user's (only untouched sample hotels) is not listed as an empty trip; the safety copy below
+      // and the backup file of step 1 still hold it.
+      if (!placeholderOnly() && !archiveCurrentTrip()) { archiveFailDialog('התחלת הטיול החדש', null, true); return false; }
       saveSafetyCopy('לפני טיול חדש');
       const st = appData.settings;
       // trip data starts empty
@@ -6165,7 +6782,7 @@ ${opts && opts.exec ? '' : creditSec}
       st.laya = false;                   // a new trip starts without LAYA (switched on in Settings when there is a card)
       if (typeof solo === 'boolean' && !mode) mode = solo ? 'solo' : 'pair';   // older callers pass solo
       if (MODE_BTNS.some(x => x[0] === mode)) { st.mode = mode; st.solo = mode === 'solo'; }
-      expCur = null; expDay = 'today'; payTouched = false;
+      expCur = null; expDay = 'today'; payTouched = false; formHook = null;
       saveData();
       refreshRates({ force: true });     // get today's rates when online (silently skipped offline)
       const home = document.getElementById('nav-home');
@@ -6560,14 +7177,18 @@ ${opts && opts.exec ? '' : creditSec}
         amtEl.scrollIntoView({ block: 'center' });
         return;
       }
-      const before = appData.expenses[0];
       lastSave.exp = 0;
-      saveExpense();
-      const e = appData.expenses[0];
-      if (!e || e === before) {                  // the form refused it (its message says why): fix and save by hand
+      // the rest runs when the expense is saved: now, or after the wrong-trip question (here, or in the other trip)
+      formHook = { trip: tripIdOf(), after: e => finishLinkExpense(e, x, kept) };
+      const res = saveExpense();
+      if (res !== 'saved') {
+        if (res !== 'guard') formHook = null;    // the form refused it (its message says why): fix and save by hand
         amtEl.scrollIntoView({ block: 'center' });
-        return;
       }
+    }
+    function finishLinkExpense(e, x, kept) {
+      const amtEl = document.getElementById('inp-amount'), noteEl = document.getElementById('inp-note');
+      const pickChip = (grid, v) => document.querySelectorAll('#' + grid + ' .chip-btn').forEach(b => b.classList.toggle('selected', b.dataset.val === v));
       e.lnk = x.id;
       linkMarkSeen(x.id);
       persist();
