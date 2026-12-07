@@ -55,6 +55,7 @@
       --primary-hover: #1d4ed8;
       --btn-solid: #2563eb;      /* filled buttons with white text: ≥4.5:1 in both themes */
       --primary-text: #2563eb;   /* small blue text on a card */
+      --bk-sel-bg: #eff6ff;
       --accent-green: #059669;
       --accent-amber: #d97706;
       --accent-red: #dc2626;
@@ -84,6 +85,7 @@
         --primary-hover: #60a5fa;
         --btn-solid: #2563eb;
         --primary-text: #60a5fa;
+        --bk-sel-bg: #172554;
         --accent-green: #10b981;
         --accent-amber: #f59e0b;
         --accent-red: #ef4444;
@@ -682,6 +684,37 @@
     .dialog { background: var(--card-bg); color: var(--text-main); padding: 20px; border-radius: 16px; width: 90%; max-width: 350px; box-shadow: var(--shadow-md); border: 1px solid var(--card-border); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
     .dialog.wide { max-width: 440px; }
     #bk-details summary { padding: 12px 0; margin-bottom: 0; }
+    /* v72: "לאיזה טיול?" – three radio-like choices; "טיול הבא" opens its dates box */
+    .bk-intro { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 8px; }
+    .bk-step { font-size: 0.85rem; font-weight: 800; color: var(--text-main); margin: 4px 0 8px; }
+    .bk-choices, .bk-targets { display: grid; gap: 6px; }
+    .bk-choice, .bk-target { display: block; width: 100%; min-height: 46px; text-align: start; font: inherit; font-size: 0.88rem; font-weight: 700; line-height: 1.35;
+      padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--card-border); background: var(--card-bg); color: var(--text-main); cursor: pointer; overflow-wrap: anywhere; }
+    .bk-choice[aria-checked="true"], .bk-target[aria-checked="true"] { border: 2px solid var(--btn-solid); background: var(--bk-sel-bg); padding: 9.5px 11.5px; }
+    .bk-choice:disabled { cursor: default; color: var(--text-muted); border-style: dashed; }
+    .bk-choice small { display: block; font-weight: 500; font-size: 0.74rem; color: var(--text-muted); margin-top: 1px; }
+    .bk-box { margin: 8px 0 0; padding: 10px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--input-bg); }
+    .bk-targets { margin-bottom: 10px; }
+    .bk-target { font-size: 0.84rem; }
+    .bk-dates { display: flex; gap: 8px; }
+    .bk-dates label, .bk-name { flex: 1; min-width: 0; display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; }
+    .bk-dates .text-input, .bk-name .text-input { margin: 4px 0 8px; min-height: 44px; padding: 10px 8px; background: var(--card-bg); }
+    .bk-dates .text-input { direction: ltr; text-align: center; }
+    #bk-copy .nw { white-space: nowrap; }
+    .bk-hint { font-size: 0.75rem; color: var(--text-muted); line-height: 1.45; }
+    .bk-hint.bad { color: var(--accent-red); font-weight: 700; }
+    .bk-month { display: flex; gap: 8px; margin-top: 8px; }
+    .bk-month[hidden], .bk-box[hidden], .bk-name[hidden], .bk-targets[hidden] { display: none; }
+    .bk-cur { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; margin: 0 0 10px; }
+    .bk-cur select { flex: 1; min-width: 0; margin: 0; padding: 8px; min-height: 44px; }
+    .bk-to { font-size: 0.82rem; line-height: 1.5; padding: 8px 10px; border-radius: 10px; background: var(--bk-sel-bg); border: 1px solid var(--card-border); margin-bottom: 10px; }
+    #act-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); z-index: 2001; display: flex; align-items: center; gap: 10px;
+      background: rgba(17, 24, 39, 0.96); color: #fff; font-size: 0.85rem; font-weight: 700; padding: 6px 6px 6px 14px; border-radius: 14px; width: max-content; max-width: calc(100% - 32px);
+      line-height: 1.4; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    #act-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    #act-toast span { flex: 1; min-width: 0; padding-inline-start: 8px; }
+    #act-toast button { flex: 0 0 auto; min-height: 44px; min-width: 64px; border: 0; border-radius: 10px; background: #fff; color: #1e40af; font: inherit; font-weight: 800; cursor: pointer; }
+    body.upd-on:not(.kb-open):not(.exp-typing) #act-toast { bottom: calc(136px + env(safe-area-inset-bottom)); }
     .today-card .t-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--card-border); }
     .today-card .t-row:first-of-type { border-top: none; }
     .today-card .t-time { flex: 0 0 48px; font-weight: 800; color: var(--primary); direction: ltr; text-align: center; font-size: 0.9rem; padding-top: 1px; }
@@ -942,17 +975,31 @@
       <div class="card" id="bk-card">
         <details id="bk-details">
           <summary class="card-title" style="cursor:pointer; list-style:none;"><span>📥 ייבוא הזמנות מ-Gemini</span><span style="font-size:0.8rem; color:var(--text-muted);">▾</span></summary>
-          <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.5; margin-bottom:8px;">מעתיקים פרומפט ל-Gemini (שמחובר ל‑Gmail), מדביקים כאן את התשובה, ומאשרים מה להוסיף. מלונות נכנסים לטאב המלונות; טיסות, השכרות רכב, מסעדות, אטרקציות וכרטיסים לרשימת ההזמנות. הזמנה ששולמה מראש נרשמת כהוצאה באשראי.</p>
-          <div class="field-label" style="margin-top:4px;">שלב 1: כל הטיול, או חודש אחד</div>
-          <div style="display:flex; gap:8px;">
+          <p class="bk-intro">מעתיקים פרומפט ל-Gemini (שמחובר ל‑Gmail), מדביקים כאן את התשובה ומאשרים מה להוסיף. מלונות נכנסים לטאב המלונות, כל השאר לרשימת ההזמנות; מה ששולם מראש נרשם כהוצאה באשראי.</p>
+          <div class="bk-step">שלב 1: לאיזה טיול?</div>
+          <div class="bk-choices" role="radiogroup" aria-label="לאיזה טיול?">
+            <button type="button" class="bk-choice" role="radio" aria-checked="false" data-bkmode="trip" id="bk-c-trip" onclick="setBkMode('trip')"></button>
+            <button type="button" class="bk-choice" role="radio" aria-checked="false" data-bkmode="next" id="bk-c-next" onclick="setBkMode('next')">🔜 טיול הבא · תאריכים חדשים</button>
+            <button type="button" class="bk-choice" role="radio" aria-checked="false" data-bkmode="month" id="bk-c-month" onclick="setBkMode('month')">🗓️ חודש אחד</button>
+          </div>
+          <div id="bk-next-box" class="bk-box" hidden>
+            <div id="bk-next-list" class="bk-targets" role="radiogroup" aria-label="איזה טיול הבא?"></div>
+            <div class="bk-dates">
+              <label>✈️ יציאה<input type="date" id="bk-from" class="text-input" oninput="bkNextChanged('from')" onchange="bkNextChanged('from')"></label>
+              <label>🏠 חזרה<input type="date" id="bk-to" class="text-input" oninput="bkNextChanged('to')" onchange="bkNextChanged('to')"></label>
+            </div>
+            <label id="bk-name-wrap" class="bk-name">שם הטיול<input type="text" id="bk-name" class="text-input" maxlength="40" oninput="bkNameTyped()"></label>
+            <div id="bk-next-msg" class="bk-hint" aria-live="polite"></div>
+          </div>
+          <div id="bk-month-box" class="bk-month" hidden>
             <select id="bk-month" class="select-input" style="flex:1;" aria-label="חודש"></select>
             <input type="number" id="bk-year" class="text-input" style="width:96px; margin:0; direction:ltr; text-align:center;" inputmode="numeric" aria-label="שנה">
           </div>
-          <button class="primary-btn btn-secondary" style="margin:10px 0 0;" onclick="copyGeminiPrompt()">📋 העתק פרומפט ל-Gemini</button>
-          <div class="field-label" style="margin-top:14px;">שלב 2: הדבק כאן את התשובה של Gemini</div>
+          <button class="primary-btn" id="bk-copy" style="margin:10px 0 0;" onclick="copyGeminiPrompt()">📋 העתק פרומפט ל-Gemini</button>
+          <div class="bk-step" style="margin-top:14px;">שלב 2: הדבק את התשובה</div>
           <textarea id="bk-paste" class="text-input" placeholder='{ "type": "trip-bookings", ... }' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
           <div id="bk-msg" class="message-box"></div>
-          <button class="primary-btn" style="margin-top:8px;" onclick="previewBookings()">🔍 בדוק והוסף</button>
+          <button class="primary-btn" id="bk-go" style="margin-top:8px;" onclick="previewBookings()">🔍 בדוק והוסף</button>
         </details>
       </div>
       <div class="card">
@@ -1179,7 +1226,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 71 · 07/12/2026 · 7682e7</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 72 · 07/12/2026 · cb2061</span></div>
     </div>
 
   </div>
@@ -4710,39 +4757,135 @@
       const now = new Date();
       m.value = String(now.getMonth());
       y.value = now.getFullYear();
-      m.addEventListener('change', syncBkYear);
       syncBkRange();
     }
-    // v71: "🧳 כל הטיול" at the top of the month list. Enabled when the open trip's dates are known (bookings or planned dates);
-    // otherwise shown disabled with a hint. It becomes the choice when the trip (or its dates) change and the trip spans
-    // more than one month; a choice the user made stays while the trip's dates stay the same.
-    let bkRangeKey = null;
-    function syncBkYear() {
-      const m = document.getElementById('bk-month'), y = document.getElementById('bk-year');
-      if (m && y) y.style.display = m.value === 'trip' ? 'none' : '';
-    }
+    // v72: "שלב 1: לאיזה טיול?" – three choices (bkMode):
+    //  'trip'  🧳 the open trip, by its whole range (v71's range prompt; enabled when its dates are known)
+    //  'next'  🔜 a later trip by its dates: an upcoming trip in the list, or a new one. Its reply goes into THAT trip without
+    //          opening it (the open trip is not saved, changed or re-rendered)
+    //  'month' 🗓️ one month (v71's month prompt), into the open trip
+    // Default as in v71: the whole open trip when it spans more than one month, else this month; a choice the user made stays
+    // while the open trip's dates stay the same.
+    let bkRangeKey = null, bkMode = 'month';
+    const bkNext = { target: '', from: '', to: '', name: '', nameTyped: false };   // target: '' = a new trip, else an upcoming trip's id
+    const BK_MAX_DAYS = 60, BK_PAST_DAYS = 3;
     function syncBkRange() {
       const m = document.getElementById('bk-month'), y = document.getElementById('bk-year');
       if (!m || !m.options.length) return;
       const R = geminiTripRange();
-      let o = m.querySelector('option[value="trip"]');
-      if (!o) { o = document.createElement('option'); o.value = 'trip'; m.insertBefore(o, m.firstChild); }
-      o.disabled = !R;
-      o.textContent = R ? `🧳 כל הטיול · ${ltr(ddmm(R.start) + '–' + ddmm(R.end))}` : '🧳 כל הטיול · קבע תאריכים בהגדרות';
       const key = R ? (appData.settings.tripId || tripTitle()) + '|' + R.start + '|' + R.end : '-';
       const toMonth = () => { const now = new Date(); m.value = String(now.getMonth()); y.value = now.getFullYear(); };
       if (key !== bkRangeKey) {
         bkRangeKey = key;
-        if (R && R.multi) m.value = 'trip';
-        else if (m.value === 'trip') toMonth();
+        if (R && R.multi && bkMode !== 'next') bkMode = 'trip';
+        else if (bkMode === 'trip') { bkMode = 'month'; toMonth(); }
       }
-      if (!R && m.value === 'trip') toMonth();
-      syncBkYear();
+      if (!R && bkMode === 'trip') { bkMode = 'month'; toMonth(); }
+      paintBk();
     }
+    function setBkMode(mode) {
+      if (mode === 'trip' && !geminiTripRange()) return;
+      bkMode = mode === 'trip' || mode === 'next' ? mode : 'month';
+      if (bkMode === 'next' && !bkNext.target && !bkNext.from && !bkNext.nameTyped) bkNext.name = bkSuggestName('');
+      paintBk();
+    }
+    // trips in the list that have not started yet (as "🔜 עתידיים" shows them), soonest first; never the open trip
+    function upcomingTrips() {
+      const today = dateToIso(new Date()), me = tripIdOf();
+      return readTrips().filter(t => !t.copy && t.id !== me).map(t => ({ t, m: entryMeta(t) }))
+        .filter(({ m }) => !m.broken && ISO_DATE.test(m.start || '') && m.start > today)
+        .sort((a, b) => a.m.start < b.m.start ? -1 : a.m.start > b.m.start ? 1 : 0);
+    }
+    const bkTripSpan = m => m.openEnd ? 'מ-' + ltr(ddmm(m.start)) : ltr(ddmm(m.start) + '–' + ddmm(m.end || m.start));
+    // "טיול אוגוסט 2026" from the day out (no day yet: next month)
+    function bkSuggestName(from) {
+      let y, mi;
+      if (ISO_DATE.test(from || '')) { y = +from.slice(0, 4); mi = +from.slice(5, 7) - 1; }
+      else { const d = new Date(); mi = (d.getMonth() + 1) % 12; y = d.getFullYear() + (mi === 0 ? 1 : 0); }
+      return `טיול ${HE_MONTHS[mi]} ${y}`;
+    }
+    // the chosen next trip: { ok, target, from, to, days, name, title, msg, bad, field }
+    function bkNextCheck() {
+      const v = { ok: false, target: bkNext.target, from: bkNext.from, to: bkNext.to, name: bkNext.name.trim().slice(0, 40), days: 0, msg: '', bad: false, field: '' };
+      const up = v.target ? upcomingTrips().find(x => x.t.id === v.target) : null;
+      if (v.target && !up) { v.target = bkNext.target = ''; }
+      const yr = ISO_DATE.test(v.from) ? +v.from.slice(0, 4) : new Date().getFullYear();
+      v.title = up ? up.m.title : withYear(v.name || autoTripName(curCode()), yr);
+      const where = up ? `ההזמנות ייכנסו ל${up.m.title}.` : 'ההזמנות ייכנסו לטיול חדש ברשימה.';
+      const tail = ` ${where} הטיול הפתוח לא משתנה.`;
+      const today = dateToIso(new Date()), f = v.from, t = v.to;
+      const bad = (msg, field) => Object.assign(v, { msg, bad: true, field });
+      if (!f && !t) return Object.assign(v, { msg: 'בחר תאריך יציאה ותאריך חזרה.' + tail, field: 'bk-from' });
+      if (f && !ISO_DATE.test(f) || t && !ISO_DATE.test(t)) return bad('תאריך לא תקין', !ISO_DATE.test(f) ? 'bk-from' : 'bk-to');
+      if (!f) return bad('חסר תאריך יציאה', 'bk-from');
+      if (!t) return bad('חסר תאריך חזרה', 'bk-to');
+      if (t < f) return bad('תאריך החזרה לפני תאריך היציאה', 'bk-to');
+      v.days = nightsBetween(f, t) + 1;
+      if (v.days > BK_MAX_DAYS) return bad(`עד ${BK_MAX_DAYS} ימים בבקשה אחת (נבחרו ${v.days}). לטיול ארוך יותר בחר "🗓️ חודש אחד" וייבא חודש אחר חודש.`, 'bk-to');
+      if (f < addDaysIso(today, -BK_PAST_DAYS)) return bad(`תאריך היציאה כבר עבר. טיול שכבר התחיל: פתח אותו מ"🧳 הטיולים שלי" ובחר "🧳 הטיול הפתוח".`, 'bk-from');
+      v.ok = true;
+      v.msg = `${v.days} ימים · ${spanLabel(f, t)}.` + tail;
+      return v;
+    }
+    function pickBkTarget(id) {
+      const up = id ? upcomingTrips().find(x => x.t.id === id) : null;
+      if (up) { bkNext.target = id; bkNext.from = up.m.start; bkNext.to = up.m.openEnd ? '' : up.m.end || ''; }
+      else if (bkNext.target) { bkNext.target = ''; bkNext.from = ''; bkNext.to = ''; bkNext.nameTyped = false; bkNext.name = bkSuggestName(''); }
+      bkMode = 'next';
+      paintBk();
+    }
+    function bkNextChanged(which) {
+      const el = document.getElementById(which === 'from' ? 'bk-from' : 'bk-to');
+      if (!el) return;
+      bkNext[which] = el.value;
+      if (which === 'from' && !bkNext.nameTyped && !bkNext.target) { bkNext.name = bkSuggestName(el.value); const n = document.getElementById('bk-name'); if (n) n.value = bkNext.name; }
+      paintBk();
+    }
+    function bkNameTyped() {
+      const n = document.getElementById('bk-name');
+      bkNext.name = n.value; bkNext.nameTyped = true;
+      paintBk();
+    }
+    function paintBk() {
+      const c = id => document.getElementById(id), tb = c('bk-c-trip');
+      if (!tb) return;
+      const R = geminiTripRange(), nm = escapeHtml(tripNameIn(tripTitle()));
+      tb.disabled = !R;
+      tb.innerHTML = R ? `🧳 הטיול הפתוח · ${nm} · ${ltr(ddmm(R.start) + '–' + ddmm(R.end))}` : `🧳 הטיול הפתוח · ${nm}<small>אין תאריכים ידועים: קבע תאריכים בהגדרות</small>`;
+      ['trip', 'next', 'month'].forEach(k => c('bk-c-' + k).setAttribute('aria-checked', String(bkMode === k)));
+      c('bk-month-box').hidden = bkMode !== 'month';
+      c('bk-next-box').hidden = bkMode !== 'next';
+      let copyDays = 0, goTxt = '🔍 בדוק והוסף לטיול הפתוח';
+      if (bkMode === 'trip' && R) copyDays = nightsBetween(R.start, R.end) + 1;
+      if (bkMode === 'next') {
+        const v = bkNextCheck(), ups = upcomingTrips(), list = c('bk-next-list');
+        list.hidden = !ups.length;
+        list.innerHTML = ups.length ? ups.map(({ t, m }) => `<button type="button" class="bk-target" role="radio" aria-checked="${bkNext.target === t.id}" data-id="${escapeHtml(t.id)}" onclick="pickBkTarget(this.dataset.id)">🔜 ${escapeHtml(m.title)} · ${bkTripSpan(m)}</button>`).join('') +
+          `<button type="button" class="bk-target" role="radio" aria-checked="${!bkNext.target}" data-id="" onclick="pickBkTarget('')">➕ טיול חדש</button>` : '';
+        const set = (id, val) => { const el = c(id); if (el && el.value !== val && document.activeElement !== el) el.value = val; };
+        set('bk-from', bkNext.from); set('bk-to', bkNext.to); set('bk-name', bkNext.name);
+        c('bk-to').min = ISO_DATE.test(bkNext.from) ? bkNext.from : '';
+        c('bk-name-wrap').hidden = !!bkNext.target;
+        const msg = c('bk-next-msg');
+        msg.textContent = (v.bad ? '⚠️ ' : '') + v.msg; msg.classList.toggle('bad', v.bad);
+        if (v.ok) copyDays = v.days;
+        goTxt = '🔍 בדוק והוסף ' + (v.target || bkNext.name.trim() ? 'ל' + v.title : 'לטיול הבא');
+      }
+      // "· N ימים" wraps as one piece; the RLM keeps "Gemini" and the number apart in RTL
+      c('bk-copy').innerHTML = '<span class="nw">📋 העתק פרומפט ל-Gemini</span>' + (copyDays ? `\u200F <span class="nw">· ${copyDays} ימים</span>` : '');
+      c('bk-go').textContent = goTxt;
+    }
+    // mode: 'trip' (the open trip's whole range) · 'next' · 'month' · { target: id } (from 🧳 הטיולים שלי: that trip chosen)
     function openBookingsImport(mode) {
       switchTab('reservations', document.getElementById('nav-reservations'));
       syncBkRange();
-      if (mode === 'trip' && geminiTripRange()) { document.getElementById('bk-month').value = 'trip'; syncBkYear(); }
+      if (mode && typeof mode === 'object' && mode.target) {
+        if (mode.target === tripIdOf()) { if (geminiTripRange()) bkMode = 'trip'; }
+        else pickBkTarget(mode.target);
+      } else if (mode === 'trip' && geminiTripRange()) bkMode = 'trip';
+      else if (mode === 'next') setBkMode('next');
+      else if (mode === 'month') bkMode = 'month';
+      paintBk();
       const d = document.getElementById('bk-details');
       d.open = true;
       setTimeout(() => document.getElementById('bk-card').scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
@@ -4831,13 +4974,21 @@ Rules:
 - If nothing is found, return the same structure with an empty "bookings" list.`;
     }
     function copyGeminiPrompt() {
-      const sel = document.getElementById('bk-month').value, R = sel === 'trip' ? geminiTripRange() : null;
-      if (sel === 'trip' && !R) { syncBkRange(); showMsg('bk-msg', 'לטיול הפתוח אין תאריכים ידועים. בחר חודש, או קבע תאריכים מתוכננים בהגדרות', 'error'); return; }
-      const m = parseInt(sel, 10);
-      let y = parseInt(document.getElementById('bk-year').value, 10);
-      if (!R && !(y >= 2000 && y <= 2100)) { showMsg('bk-msg', 'אנא הזן שנה תקינה', 'error'); return; }
-      const text = R ? geminiRangePrompt(R.start, R.end) : geminiPrompt(m, y);
-      const what = R ? `לכל הטיול (${spanLabel(R.start, R.end)})` : `ל${HE_MONTHS[m]} ${y}`;
+      let text, what;
+      if (bkMode === 'next') {
+        const v = bkNextCheck();
+        if (!v.ok) { paintBk(); showMsg('bk-msg', v.bad ? v.msg : 'בחר תאריך יציאה ותאריך חזרה לטיול הבא', 'error'); const f = document.getElementById(v.field || 'bk-from'); if (f) f.focus(); return; }
+        text = geminiRangePrompt(v.from, v.to);
+        what = `ל${v.title} (${spanLabel(v.from, v.to)})`;
+      } else {
+        const R = bkMode === 'trip' ? geminiTripRange() : null;
+        if (bkMode === 'trip' && !R) { syncBkRange(); showMsg('bk-msg', 'לטיול הפתוח אין תאריכים ידועים. בחר חודש, או קבע תאריכים מתוכננים בהגדרות', 'error'); return; }
+        const m = parseInt(document.getElementById('bk-month').value, 10);
+        let y = parseInt(document.getElementById('bk-year').value, 10);
+        if (!R && !(y >= 2000 && y <= 2100)) { showMsg('bk-msg', 'אנא הזן שנה תקינה', 'error'); return; }
+        text = R ? geminiRangePrompt(R.start, R.end) : geminiPrompt(m, y);
+        what = R ? `לכל הטיול (${spanLabel(R.start, R.end)})` : `ל${HE_MONTHS[m]} ${y}`;
+      }
       const fallback = () => {   // clipboard blocked (e.g. opened as a local file): show the text to copy by hand
         const ov = openDialog(`<h3>📋 הפרומפט ל-Gemini</h3><p>סמן הכל והעתק:</p><textarea class="text-input" readonly style="width:100%; min-height:220px; direction:ltr; text-align:left; font-size:0.72rem;"></textarea><div class="dialog-actions"><button class="primary-btn" data-act="ok">סגור</button></div>`);
         ov.querySelector('.dialog').classList.add('wide');
@@ -5131,9 +5282,19 @@ Rules:
       }
       if (!list.length) { showMsg('bk-msg', 'Gemini לא מצא הזמנות לחודש הזה', 'warn'); return; }
       if (list.length > 200) { showMsg('bk-msg', 'יותר מדי הזמנות בבת אחת (מקסימום 200)', 'error'); return; }
+      // v72: "🔜 טיול הבא": checked against THAT trip (a copy of it, or the new trip as it will be made); the open trip is not touched
+      let tgt = null;
+      if (bkMode === 'next') {
+        const v = bkNextCheck();
+        if (!v.target && !v.ok) { paintBk(); showMsg('bk-msg', 'קודם בחר בשלב 1 את תאריכי הטיול הבא' + (v.bad ? ': ' + v.msg : ''), 'error'); const f = document.getElementById(v.field || 'bk-from'); if (f) f.focus(); return; }
+        try { tgt = bkTargetOf(v); }
+        catch (e) { console.error(e); notifyDialog('⚠️ העותק פגום', `לא ניתן לקרוא את "${v.title}".`); return; }
+      }
+      const run = fn => tgt ? withTrip(tgt.d, fn) : fn();
 
-      const have = existingBookingKeys(), seen = new Set();
       pendingBookings = list.map(parseBookingItem);
+      run(() => {
+      const have = existingBookingKeys(), seen = new Set();
       pendingBookings.forEach(it => {
         if (!it.problems.length && (have.has(it.key) || seen.has(it.key))) it.problems.push('כבר קיים ברשימה');
         else if (!it.problems.length && it.nameKey && have.names.has(it.nameKey)) it.maybeDup = true;
@@ -5152,12 +5313,13 @@ Rules:
         it.notes = it.notes.filter(n => n !== 'אין מחיר');
         it.notes.unshift('המחיר כלול בכרטיס של ' + (payer.flightNumber || 'הטיסה הראשונה'));
       });
+      });
       const ok = pendingBookings.filter(it => !it.problems.length).length;
       // every booking on days of another trip in the list (not the open one): one line, nothing blocked
       // "עבור לטיול X" opens X and shows this same reply again there (the pasted text stays in the box), so nothing is typed twice.
       // "הוסף" still adds them to the open trip: they become its bookings, so its dates grow to cover them (said in the warning).
       let warnTrip = null;
-      const tripWarn = (() => {
+      const tripWarn = tgt ? bkTargetWarn(tgt) : (() => {
         try {
           const okItems = pendingBookings.filter(it => !it.problems.length);
           const days = okItems.map(it => it.date || it.checkIn).filter(d => ISO_DATE.test(d || ''));
@@ -5194,6 +5356,8 @@ Rules:
 
       const ov = openDialog(`
         <h3>📥 הזמנות שנמצאו (${pendingBookings.length})</h3>
+        ${tgt ? `<div class="bk-to" data-el="bkto">🔜 ייכנסו ל<b>${escapeHtml(tgt.title)}</b>${tgt.span ? ' (' + tgt.span + ')' : ''}${tgt.isNew ? ', טיול חדש ברשימה' : ''}. הטיול הפתוח (${escapeHtml(tripTitle())}) לא משתנה.</div>
+          ${tgt.isNew ? `<label class="bk-cur">💱 מטבע הטיול<select class="select-input" data-el="bkcur" aria-label="מטבע הטיול">${currencyOptionsHtml()}</select></label>` : ''}` : ''}
         <p>סמן מה להוסיף. מלונות ייכנסו לטאב המלונות; טיסות, רכב, מסעדות, אטרקציות וכרטיסים לרשימת ההזמנות.${pendingBookings.some(it => it.kind === 'extra') ? ` תוספות (ביטוח, eSIM, ויזה…) נרשמות כהוצאה ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}.` : ''}</p>
         ${tripWarn}
         <div>${rows}</div>
@@ -5202,6 +5366,8 @@ Rules:
           <button class="primary-btn" data-act="ok" ${ok ? '' : 'disabled'}>הוסף</button>
         </div>`);
       ov.querySelector('.dialog').classList.add('wide');
+      const curSel = ov.querySelector('[data-el=bkcur]');
+      if (curSel) curSel.value = bkGuessCur(pendingBookings);
       const okBtn = ov.querySelector('[data-act=ok]');
       const count = () => { const n = ov.querySelectorAll('input[data-i]:checked').length; okBtn.textContent = n ? `הוסף ${n}` : 'הוסף'; okBtn.disabled = !n; };
       ov.querySelectorAll('input[data-i]').forEach(c => c.onchange = count);
@@ -5220,11 +5386,109 @@ Rules:
           return it;
         });
         ov.remove();
-        addBookings(chosen);
+        if (tgt) importToTrip(tgt, chosen, curSel ? curSel.value : '');
+        else addBookings(chosen);
       };
     }
 
-    function addBookings(items) {
+    // ---- v72: importing into a trip that is not open ("🔜 טיול הבא") ----
+    // the target as data: an upcoming trip in the list (its stored copy, read as opening it would), or the new trip made from the
+    // chosen dates (a copy of the open trip with the "טיול חדש" reset: its settings kept, its data empty)
+    function bkNewTrip(v, cur) {
+      const copy = JSON.parse(JSON.stringify(appData));
+      const code = DEFAULT_RATES[cur] ? cur : curCode();
+      withTrip(copy, () => resetForNewTrip({ currency: code, name: v.name, year: +v.from.slice(0, 4), mode: tripMode(), plannedFrom: v.from, plannedTo: v.to }));
+      return loadTripData(JSON.stringify(copy));
+    }
+    function bkTargetOf(v) {
+      if (v.target) {
+        const t = readTrips().find(x => x.id === v.target);
+        if (!t) throw new Error('trip not in the list');
+        const d = loadTripData(t.json);
+        if (!d.settings.tripId) d.settings.tripId = t.id;
+        const m = entryMeta(t);
+        return { id: t.id, isNew: false, d, v, title: m.title, start: m.start, end: m.openEnd ? '' : m.end, span: bkTripSpan(m) };
+      }
+      const d = bkNewTrip(v, curCode());
+      return { id: '', isNew: true, d, v, title: v.title, start: v.from, end: v.to, span: ltr(ddmm(v.from) + '–' + ddmm(v.to)) };
+    }
+    // one line when no booking is on the target's days (±2): nothing blocked
+    function bkTargetWarn(tgt) {
+      try {
+        const okItems = pendingBookings.filter(it => !it.problems.length);
+        const days = okItems.map(it => it.date || it.checkIn).filter(d => ISO_DATE.test(d || ''));
+        if (!days.length || !ISO_DATE.test(tgt.start || '')) return '';
+        const a = isoShift(tgt.start, -GM_MARGIN), b = ISO_DATE.test(tgt.end || '') ? isoShift(tgt.end, GM_MARGIN) : '9999-12-31';
+        if (days.some(d => d >= a && d <= b)) return '';
+        const all = okItems.flatMap(it => [it.date, it.checkIn, it.checkOut, it.arrivalDate]).filter(d => ISO_DATE.test(d || ''));
+        const r = withTrip(tgt.d, () => tripRange());
+        if (r.fromBookings && !r.planned) all.push(r.start, r.end);
+        all.sort();
+        return `<div class="bk-warn" data-el="tripwarn"><p>⚠️ אף הזמנה לא בתאריכים של ${escapeHtml(tgt.title)} (${tgt.span}). ודא שבשלב 1 בחרת את הטיול הנכון. "הוסף" מוסיף אותן ל${escapeHtml(tgt.title)}, ותאריכי הטיול יהיו ${spanLabel(all[0], all[all.length - 1])}.</p></div>`;
+      } catch (e) { return ''; }
+    }
+    // the new trip's currency: the most common one (not ₪) among the bookings, else the open trip's
+    function bkGuessCur(items) {
+      const n = {};
+      items.forEach(it => { if (!it.problems.length && it.currency && it.currency !== 'ILS' && DEFAULT_RATES[it.currency]) n[it.currency] = (n[it.currency] || 0) + 1; });
+      return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || curCode();
+    }
+    // a trip saved in the list keeps the rates of when it was last open: the open trip's newer automatic rates go with the import
+    // (only where neither side was typed by hand), so a booking paid in advance gets today's rate, as it would in the open trip
+    function bkFreshRates(d) {
+      const a = appData.settings, s = d.settings;
+      if (!a.ratesUpdated || (s.ratesUpdated && s.ratesUpdated >= a.ratesUpdated) || !a.rates || !s.rates) return;
+      Object.keys(a.rates).forEach(c => {
+        const r = a.rates[c], o = s.rates[c];
+        if (!o || !r || r.manual || o.manual || !okRateNum(r.ils) || !okRateNum(r.usd)) return;
+        o.ils = c === 'ILS' ? 1 : r.ils; o.usd = r.usd;
+      });
+      s.ratesUpdated = a.ratesUpdated; s.ratesDate = a.ratesDate; s.ratesSource = a.ratesSource;
+    }
+    // v71's "save to list" pattern: the bookings are added to the target's data (appData swapped in by withTrip, put back in finally),
+    // then the list is written once (all or nothing). The open trip is not saved, changed or re-rendered.
+    function importToTrip(tgt, items, cur) {
+      const list = readTrips();
+      let d, n;
+      try {
+        if (tgt.id) {
+          const t = list.find(x => x.id === tgt.id);
+          if (!t) { showToast('הטיול לא נמצא ברשימה', 'error'); return false; }
+          d = loadTripData(t.json);
+          if (!d.settings.tripId) d.settings.tripId = t.id;
+          bkFreshRates(d);
+        } else d = bkNewTrip(tgt.v, cur);
+        n = withTrip(d, () => addBookingsCore(items));
+      } catch (e) { console.error(e); notifyDialog('⚠️ ההזמנות לא נוספו', 'משהו השתבש, ולכן לא נשמר דבר. הטיול הפתוח לא השתנה.'); return false; }
+      const total = n.hotels + n.cars + n.flights + n.acts + n.extras;
+      if (!total) { showMsg('bk-msg', 'לא נוסף דבר (ההזמנות כבר קיימות)', 'warn'); return false; }
+      const entry = tripEntry(d), title = entry.meta.title;
+      const newList = tgt.id ? list.map(x => x.id === tgt.id ? entry : x) : list.concat(entry);
+      if (!writeTrips(newList)) { bkNoRoomDialog(title, tgt.isNew); return false; }
+      startBannerLater.add(entry.id);   // the user chose to stay: no "לעבור אליו?" for it until the next start
+      bkNext.target = entry.id;          // the next import (or a re-import) goes to the same trip
+      document.getElementById('bk-paste').value = '';
+      renderTripArchive(); renderBackupUi(); renderStartBanner(); paintBk();
+      showMsg('bk-msg', `נוספו ל${title}: ${bkAddedText(n)}.${n.expenses ? ` ${n.expenses} נרשמו כהוצאה ששולמה מראש.` : ''} ${tripTitle()} נשאר פתוח.`);
+      showActionToast(`${total === 1 ? 'נוסף פריט אחד' : `נוספו ${total} פריטים`} ל${title}`, 'פתח', () => {
+        if (openTrip(entry.id)) { bkMode = 'trip'; syncBkRange(); }
+      });
+      return true;
+    }
+    function bkNoRoomDialog(title, isNew) {
+      const ov = openDialog(`
+        <h3 style="color:var(--accent-red);">⚠️ אין מקום לשמור את ההזמנות</h3>
+        <p>אין מספיק מקום באפליקציה, ולכן לא נוסף דבר ל"${escapeHtml(title)}"${isNew ? ' והטיול החדש לא נוצר' : ''}. הטיול הפתוח לא השתנה, והתשובה של Gemini נשארה בתיבה.</p>
+        <p>כדי לפנות מקום: 🧳 הטיולים שלי (לחיצה על שם הטיול למעלה) ← הורידו כקובץ (⬇️) טיולים קודמים שכבר לא צריך באפליקציה, ומחקו אותם (🗑️). אחר כך נסו שוב.</p>
+        <button class="primary-btn btn-secondary" data-act="bk" style="margin-top:0">📥 הורד גיבוי של כל הטיולים</button>
+        <div class="dialog-actions"><button class="primary-btn" data-act="ok">הבנתי</button></div>`);
+      ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
+      ov.querySelector('[data-act=bk]').onclick = () => exportData();
+      return ov;
+    }
+
+    // adds the chosen bookings to appData (the open trip, or another trip under withTrip) and returns the counts. Saves nothing.
+    function addBookingsCore(items) {
       const have = existingBookingKeys();
       let hotels = 0, cars = 0, flights = 0, acts = 0, expenses = 0, extras = 0;
       const today = dateToIso(new Date());
@@ -5291,11 +5555,16 @@ Rules:
         }
         appData.reservations.push(r);
       });
+      return { hotels, cars, flights, acts, expenses, extras };
+    }
+    const bkAddedText = ({ hotels, cars, flights, acts, extras }) => [hotels && heN(hotels, 'מלון אחד', 'מלונות'), flights && heN(flights, 'טיסה אחת', 'טיסות'), cars && heN(cars, 'השכרת רכב אחת', 'השכרות רכב'), acts && heN(acts, 'הזמנה נוספת אחת', 'הזמנות נוספות'), extras && heN(extras, `הוצאה אחת ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`, `הוצאות ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`)].filter(Boolean).join(', ');
+    function addBookings(items) {
+      const n = addBookingsCore(items), { hotels, cars, flights, acts, expenses, extras } = n;
       if (!(hotels + cars + flights + acts + extras)) { showMsg('bk-msg', 'לא נוסף דבר (ההזמנות כבר קיימות)', 'warn'); return; }
       saveData();
       if (extras) backfillDayRates({ force: true });   // extras bought on earlier days: their own day's rate (when online)
       document.getElementById('bk-paste').value = '';
-      const parts = [hotels && heN(hotels, 'מלון אחד', 'מלונות'), flights && heN(flights, 'טיסה אחת', 'טיסות'), cars && heN(cars, 'השכרת רכב אחת', 'השכרות רכב'), acts && heN(acts, 'הזמנה נוספת אחת', 'הזמנות נוספות'), extras && heN(extras, `הוצאה אחת ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`, `הוצאות ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`)].filter(Boolean).join(', ');
+      const parts = bkAddedText(n);
       showMsg('bk-msg', `נוספו ${parts}.${expenses ? ` ${expenses} נרשמו כהוצאה ששולמה מראש.` : ''}`);
     }
 
@@ -6049,6 +6318,7 @@ Rules:
           </div>
           <div class="trip-acts">
             ${x.open || x.broken ? '' : `<button type="button" class="trip-go" data-id="${escapeHtml(x.id)}" data-tact="open" onclick="tripAct(this)">↩️ פתח</button>`}
+            ${x.group === 'future' && !x.broken && !x.copy ? `<button type="button" data-id="${escapeHtml(x.id)}" data-tact="gem" onclick="tripAct(this)" aria-label="ייבוא הזמנות מ-Gemini ל${escapeHtml(x.title)}">📥 Gemini</button>` : ''}
             <button type="button" data-id="${escapeHtml(x.id)}" data-tact="dl" onclick="tripAct(this)" aria-label="הורד קובץ של הטיול">⬇️ קובץ</button>
             ${x.broken ? '' : `<button type="button" data-id="${escapeHtml(x.id)}" data-tact="rep" onclick="tripAct(this)" aria-expanded="false" aria-label="דוחות של הטיול">📄</button>`}
             ${x.open ? '' : `<button type="button" data-id="${escapeHtml(x.id)}" data-tact="del" onclick="tripAct(this)" aria-label="מחק את הטיול">🗑️</button>`}
@@ -6076,6 +6346,9 @@ Rules:
           const home = document.getElementById('nav-home');
           if (home && !onHome()) switchTab('home', home);
         }
+      } else if (act === 'gem') {   // v72: the Gemini import with this trip chosen (it is not opened)
+        const ov = btn.closest('.overlay'); if (ov) ov.remove();
+        openBookingsImport({ target: id });
       } else if (act === 'dl') downloadTrip(id);
       else if (act === 'del') deleteTrip(id, inSheet ? openTripsSheet : null);
       else if (act === 'rep') {   // v71: the trip's reports, right in its row
@@ -6110,6 +6383,7 @@ Rules:
       const ov = openDialog(`
         <h3>🧳 הטיולים שלי</h3>
         <div class="trips-list" data-el="list">${tripListHtml()}</div>
+        <button type="button" class="primary-btn btn-secondary" data-act="gem" style="margin-top:12px">📥 הזמנות לטיול הבא מ-Gemini</button>
         <p class="trips-note">פתיחת טיול שומרת את הטיול הפתוח ברשימה. לכל טיול ההגדרות שלו, וגם טיול שהסתיים אפשר לערוך (למשל דוח שהגיע אחרי החזרה).</p>
         <div class="dialog-actions">
           <button class="primary-btn btn-secondary" data-act="new">🧳 טיול חדש</button>
@@ -6118,6 +6392,7 @@ Rules:
       ov.querySelector('.dialog').classList.add('wide');
       ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
       ov.querySelector('[data-act=new]').onclick = () => { ov.remove(); openNewTrip(); };
+      ov.querySelector('[data-act=gem]').onclick = () => { ov.remove(); openBookingsImport('next'); };
       return ov;
     }
     function renderTripArchive() {
@@ -7292,6 +7567,19 @@ ${opts && opts.exec ? '' : creditSec}
       t.setAttribute('role', type === 'error' || type === 'warn' ? 'alert' : 'status');
       t.classList.add('show');
       clearTimeout(showToast.tm); showToast.tm = setTimeout(() => t.classList.remove('show'), type ? msgMs(text, type) : 2500);
+    }
+
+    // v72: a toast with one button (e.g. "פתח"), a little longer than a plain one; the button never runs by itself
+    function showActionToast(text, label, fn, ms = 8000) {
+      let t = document.getElementById('act-toast');
+      if (!t) { t = document.createElement('div'); t.id = 'act-toast'; t.setAttribute('role', 'status'); t.innerHTML = '<span></span><button type="button"></button>'; document.body.appendChild(t); }
+      const plain = document.getElementById('app-toast'); if (plain) plain.classList.remove('show');
+      t.querySelector('span').textContent = text;
+      const b = t.querySelector('button');
+      b.textContent = label;
+      b.onclick = () => { t.classList.remove('show'); clearTimeout(showActionToast.tm); fn(); };
+      t.classList.add('show');
+      clearTimeout(showActionToast.tm); showActionToast.tm = setTimeout(() => t.classList.remove('show'), ms);
     }
 
     // ---------- Back gesture (Android Back / iPhone edge swipe) ----------
