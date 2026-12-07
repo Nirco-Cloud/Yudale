@@ -573,6 +573,18 @@
     #app-toast.error { background: #b91c1c; }
     #app-toast.warn { background: #92400e; }
     body.kb-open #app-toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
+    /* v71: "a new version is available" strip, just above the bottom bar (hidden while typing: the keyboard Save bar owns that spot) */
+    #upd-strip { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom));
+      z-index: 150; display: none; align-items: center; gap: 8px; min-height: 52px; padding: 4px 12px 4px 4px; border-radius: 14px;
+      background: #1e40af; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.25); font-size: 0.9rem; font-weight: 700; }
+    #upd-strip.show { display: flex; }
+    #upd-strip .upd-t { flex: 1; min-width: 0; line-height: 1.35; }
+    #upd-strip button { font: inherit; cursor: pointer; border: 0; min-height: 44px; border-radius: 10px; }
+    #upd-go { flex: 0 0 auto; background: #fff; color: #1e40af; font-weight: 800; padding: 0 16px; white-space: nowrap; }
+    #upd-x { flex: 0 0 44px; background: transparent; color: #fff; font-size: 1.05rem; }
+    body.kb-open #upd-strip, body.exp-typing.has-amt #upd-strip { display: none; }
+    body.upd-on:not(.kb-open):not(.exp-typing) #app-toast { bottom: calc(136px + env(safe-area-inset-bottom)); }
+    body.upd-on .screen-container { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
     .save-exp-btn { transition: background-color .2s ease, transform .15s ease; }
     /* add-expense form with the keyboard up and an amount typed: a slim Save bar sits on top of the keyboard */
     #kb-save-bar { position: fixed; left: 0; right: 0; bottom: var(--kb-gap, 0px); z-index: 40; display: none; align-items: center; gap: 10px;
@@ -1167,7 +1179,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 71 · 07/12/2026 · 5945ec</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 71 · 07/12/2026 · 7682e7</span></div>
     </div>
 
   </div>
@@ -7400,6 +7412,106 @@ ${opts && opts.exec ? '' : creditSec}
         .catch(() => checkOfflineCopy()); // no internet right now – just report whether a copy is saved
     }
 
+    // ---------- Automatic update check (v71) ----------
+    // The hosted app (GitHub Pages) looks for a newer upload: when it starts, every time you come back to it, and every
+    // 10 minutes while it stays open. The version is the number in the build stamp ("גרסה NN · date · hash").
+    // Coming back + newer + nothing half-typed or open: reload at once (everything saved is already in localStorage).
+    // Otherwise (app left open, unsaved input, a dialog...) a strip above the bottom bar offers "רענן".
+    // Loop guard: one automatic reload per new version per session; if the old page still comes back, the strip shows instead.
+    // Off the web (file://, a downloaded copy, tests) the check is off. Offline / errors / not newer: nothing happens.
+    const UPD_EVERY_MS = 10 * 60 * 1000, UPD_TRY = 'yudale_updTry', UPD_TAB = 'yudale_updTab', UPD_HIDE = 'yudale_updHide';
+    const UPD_FIELDS = ['inp-amount', 'inp-note', 'suica-load-amount', 'new-hotel-name', 'new-hotel-address', 'new-hotel-price',
+                        'bk-paste', 'new-res-name', 'inp-split-amount', 'inp-split-note', 'inp-new-person'];   // typed here = not saved yet
+    const updVerText = t => { const m = /^\s*גרסה\s+(\d+)\s*·/.exec(String(t || '')); return m ? +m[1] : 0; };
+    const updVerHtml = h => { const m = /data-appver>\s*גרסה\s+(\d+)\s*·/.exec(String(h || '')); return m ? +m[1] : 0; };
+    const updSS = {
+      get(k) { try { return sessionStorage.getItem(k); } catch (_) { return null; } },
+      set(k, v) { try { sessionStorage.setItem(k, String(v)); return sessionStorage.getItem(k) === String(v); } catch (_) { return false; } },
+      del(k) { try { sessionStorage.removeItem(k); } catch (_) {} }
+    };
+    let updRunning = 0, updInFlight = false, updTarget = 0;
+    const updEnabled = () => /^https?:$/.test(location.protocol) && updRunning > 0 && typeof fetch === 'function';
+
+    // why an automatic reload would hurt right now ('' = safe)
+    function updBusy() {
+      if (document.querySelector('body > .overlay')) return 'dialog';               // any dialog: edit, wizard, Gemini preview, confirm, trip list…
+      const bl = document.body.classList;
+      if (bl.contains('exp-typing') || bl.contains('kb-open')) return 'typing';
+      const bar = document.getElementById('kb-save-bar');
+      if (bar && getComputedStyle(bar).display !== 'none') return 'savebar';
+      const a = document.activeElement;
+      if (a && a !== document.body && a.matches && a.matches('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable]:not([contenteditable=false])')) return 'focus';
+      if (UPD_FIELDS.some(id => { const el = document.getElementById(id); return el && String(el.value || '').trim() !== ''; })) return 'form';
+      if (typeof hotelDrafts !== 'undefined' && Object.values(hotelDrafts).some(d => d && (d.amount !== undefined || d.date !== undefined))) return 'hotel';
+      return '';
+    }
+    // saves are immediate in this app; write once more so nothing can be pending (false: storage failed, don't reload)
+    function updFlush() {
+      try { return typeof appData === 'undefined' || !appData ? true : persist() !== false; } catch (_) { return false; }
+    }
+    function updReload(target) {
+      if (!updFlush()) { showToast('⚠️ השמירה במכשיר נכשלה, אז האפליקציה לא רועננה. ייצאו גיבוי בהגדרות.', 'error'); return false; }
+      if (!updSS.set(UPD_TRY, target)) return false;                                // no sessionStorage: no loop guard, so no reload
+      const scr = document.querySelector('.screen.active');
+      if (scr) updSS.set(UPD_TAB, scr.id.replace(/^screen-/, ''));
+      location.replace(location.pathname + '?v=' + target);                        // the query also asks the web cache for a fresh copy
+      return true;
+    }
+    function updStrip(target) {
+      updTarget = target;
+      if (+updSS.get(UPD_HIDE) >= target) return;                                  // closed with ✕ for this version, this session
+      let s = document.getElementById('upd-strip');
+      if (!s) {
+        s = document.createElement('div'); s.id = 'upd-strip'; s.setAttribute('role', 'status');
+        s.innerHTML = '<span class="upd-t">🔄 גרסה חדשה זמינה</span><button type="button" id="upd-go">רענן</button><button type="button" id="upd-x" aria-label="סגור">✕</button>';
+        document.body.appendChild(s);
+        s.querySelector('#upd-x').onclick = () => { updSS.set(UPD_HIDE, updTarget); s.classList.remove('show'); document.body.classList.remove('upd-on'); };
+        s.querySelector('#upd-go').onclick = () => {
+          const go = s.querySelector('#upd-go');
+          if (updBusy() && !s.dataset.sure) {                                       // something typed and not saved: say so once
+            s.dataset.sure = '1'; go.textContent = 'רענן בכל זאת';
+            showToast('יש כאן משהו שלא נשמר. שמרו אותו קודם, או הקישו שוב כדי לרענן בכל זאת.', 'warn');
+            return;
+          }
+          updReload(updTarget);
+        };
+      }
+      s.classList.add('show'); document.body.classList.add('upd-on');
+    }
+    async function updCheck(mode) {                                                 // mode: 'resume' (start / back to the app) or 'timer'
+      if (!updEnabled() || updInFlight || navigator.onLine === false) return;
+      updInFlight = true;
+      let server = 0;
+      try {
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        const tm = ctl ? setTimeout(() => ctl.abort(), 15000) : 0;
+        const res = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined });
+        clearTimeout(tm);
+        if (res.ok) server = updVerHtml(await res.text());
+      } catch (_) { server = 0; }                                                    // offline, timeout, server error: try again later
+      updInFlight = false;
+      if (!(server > updRunning)) return;                                          // same, older or unreadable: nothing to do
+      const tried = +updSS.get(UPD_TRY) || 0;
+      if (mode === 'resume' && !document.hidden && tried < server && !updBusy() && updReload(server)) return;
+      updStrip(server);
+    }
+    function initUpdateCheck() {
+      updRunning = updVerText((document.querySelector('[data-appver]') || {}).textContent);
+      // back from an update reload: tidy the address, return to the tab that was open, forget the try once it worked
+      if (/[?&]v=\d+/.test(location.search)) {
+        try { const u = new URL(location.href); u.searchParams.delete('v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) {}
+      }
+      const tab = updSS.get(UPD_TAB); updSS.del(UPD_TAB);
+      if (tab && tab !== 'home' && document.getElementById('screen-' + tab) && document.getElementById('nav-' + tab)) {
+        try { switchTab(tab, document.getElementById('nav-' + tab)); } catch (_) {}
+      }
+      if (updRunning && +updSS.get(UPD_TRY) <= updRunning) updSS.del(UPD_TRY);
+      if (!updEnabled()) return;
+      setTimeout(() => updCheck('resume'), 2000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck('resume'); });
+      setInterval(() => { if (!document.hidden) updCheck('timer'); }, UPD_EVERY_MS);
+    }
+
     function initPwa() {
       setupOfflineMode();
 
@@ -7623,7 +7735,7 @@ ${opts && opts.exec ? '' : creditSec}
       } catch (_) {}
     }
 
-    window.onload = () => { initApp(); initPwa(); initTips(); initRates(); initBackup(); initDashboard(); try { initExpLink(); } catch (_) {} };
+    window.onload = () => { initApp(); initPwa(); initTips(); initRates(); initBackup(); initDashboard(); try { initExpLink(); } catch (_) {} try { initUpdateCheck(); } catch (_) {} };
     window.addEventListener('resize', () => requestAnimationFrame(updateScrollHints));
   </script>
   <div id="kb-save-bar" role="toolbar" aria-label="שמירת ההוצאה"><span id="kb-save-sum"></span><button type="button" id="kb-save-go">✓ שמור</button></div>
