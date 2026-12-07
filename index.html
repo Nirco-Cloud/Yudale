@@ -625,6 +625,10 @@
     .hotel-dates { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
     .badge-pending { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
     .badge-paid { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+    #ui-hotel-paid { color: #047857; }   /* darker than the accent in light: now carries the ₪ too, ≥4.5:1 */
+    @media (prefers-color-scheme: dark) { #ui-hotel-paid { color: var(--accent-green); } }
+    .h-ils .nw { white-space: nowrap; }
+    .h-ils small { font-size: inherit; font-weight: 400; color: var(--text-muted); }
     .hotel-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px dashed var(--card-border); margin-top: 8px; gap: 8px; }
 
     /* Settings */
@@ -891,11 +895,11 @@
 
     <div id="screen-hotels" class="screen">
       <div class="card">
-        <div class="card-title"><span>🏨 מלונות במסלול<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מלון נספר בסך ההוצאות רק אחרי שאישרת חיוב סופי. עד אז הוא מוצג כסכום משוריין בלבד. המלונות מסודרים לפי תאריך הכניסה. אפשר להוסיף מלון חדש ולהסיר מלון קיים (תתבקש לאשר)." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+        <div class="card-title"><span>🏨 מלונות במסלול<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מלון נספר בסך ההוצאות רק אחרי שאישרת חיוב סופי. עד אז הוא מוצג כסכום משוריין בלבד. הסכום בשקלים של מלון שחויב הוא לפי שער יום התשלום, כמו בסך ההוצאות; של מלון ממתין (≈) לפי השער היום. המלונות מסודרים לפי תאריך הכניסה. אפשר להוסיף מלון חדש ולהסיר מלון קיים (תתבקש לאשר)." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
         <div id="hotel-msg" class="message-box"></div>
         <div style="font-size:0.85rem; margin-bottom:16px; line-height:1.5;">
           סה"כ משוריין (ממתין): <strong id="ui-hotel-pending">¥0</strong><br>
-          סה"כ חויב בפועל: <strong id="ui-hotel-paid" style="color:var(--accent-green);">¥0</strong><br>
+          סה"כ חויב בפועל: <strong id="ui-hotel-paid">¥0</strong><br>
           <span style="font-size:0.75rem; color:var(--text-muted);">רק מלונות שחויבו נספרים בסך ההוצאות הראשי.</span>
         </div>
         <button class="primary-btn btn-secondary" id="hotel-add-toggle" style="margin:0 0 12px;" onclick="toggleHotelForm()">➕ הוסף מלון</button>
@@ -1163,7 +1167,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 71 · 06/12/2026 · 48768b</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 71 · 07/12/2026 · 5945ec</span></div>
     </div>
 
   </div>
@@ -3228,15 +3232,53 @@
       const parts = Object.entries(sums).filter(([, v]) => v).map(([c, v]) => money(v, c));
       return parts.length ? parts.join(' + ') : money(0, curCode());
     }
+    // v71: a hotel's value in ₪. Charged: its expense at the rate of the actual payment (expIls: exactly what the totals count;
+    // est while that expense still waits for its day rate). Pending: the original price at today's rate (an estimate, est).
+    function hotelPayVal(h) {   // the payment method the pending card shows
+      const draft = hotelDrafts[h.id] || {};
+      return h.currency !== curCode() || (draft.payment === 'LAYA' && !layaOn()) ? 'אשראי' : (draft.payment || 'אשראי');
+    }
+    function hotelIls(h) {
+      if (h.paid) {
+        const e = hotelExp(h);
+        return e ? { v: expIls(e, myAmt(e)), est: !hasRate(e) } : { v: toIls(h.finalPrice || 0, h.currency, h.payment), est: true };
+      }
+      return { v: h.basePrice > 0 ? toIls(h.basePrice, h.currency, hotelPayVal(h)) : 0, est: true };
+    }
+    // " · ₪3,210" next to a foreign amount ("≈ ₪3,210 לפי השער היום" for an estimate); nothing for a shekel amount (no "₪X · ₪X")
+    function ilsTailHtml(v, est, code) {
+      if (code === 'ILS') return '';
+      return ` · <span class="h-ils${est ? ' est' : ''}" data-ils="${v}"><span class="nw">${est ? '≈\u00A0' : ''}${ilsStr(v, 0)}</span>${est ? ' <small>לפי השער היום</small>' : ''}</span>`;
+    }
+    function hotelSumText(sums, ils, est) {   // header line: "¥837,907 · ₪17,320"; only shekels: "₪2,000"
+      const codes = Object.keys(sums).filter(c => sums[c]);
+      const base = sumsToString(sums);
+      return !codes.length || codes.every(c => c === 'ILS') ? base : base + ' · ' + (est ? '≈\u00A0' : '') + ilsStr(ils, 0);
+    }
+    function renderHotelTotals() {
+      const pending = {}, paid = {};
+      let pIls = 0, cIls = 0, cEst = false;
+      appData.hotels.forEach(h => {
+        const x = hotelIls(h);
+        if (h.paid) { paid[h.currency] = (paid[h.currency] || 0) + (h.finalPrice || 0); cIls += x.v; cEst = cEst || (x.est && h.currency !== 'ILS'); }
+        else { pending[h.currency] = (pending[h.currency] || 0) + (h.basePrice || 0); pIls += x.v; }
+      });
+      const pe = document.getElementById('ui-hotel-pending'), pa = document.getElementById('ui-hotel-paid');
+      pe.innerText = hotelSumText(pending, pIls, true); pe.dataset.ils = pIls;
+      pa.innerText = hotelSumText(paid, cIls, cEst); pa.dataset.ils = cIls;
+    }
+    function hotelPayChanged(sel) {   // the card fee depends on the method: refresh the estimates in place
+      setHotelDraft(sel.dataset.id, 'payment', sel.value);
+      const h = appData.hotels.find(x => x.id === sel.dataset.id), el = document.getElementById('hotel-est-' + sel.dataset.id);
+      if (h && el) { const x = hotelIls(h); el.innerHTML = h.basePrice > 0 ? ilsTailHtml(x.v, true, h.currency) : ''; }
+      renderHotelTotals();
+    }
 
     function renderHotels() {
       const listEl = document.getElementById('ui-hotels-list');
-      const pending = {}, paid = {};
-
+      renderHotelTotals();
       if (!appData.hotels.length) {
         listEl.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:0.85rem; padding:20px;">אין מלונות ברשימה. לחץ על "➕ הוסף מלון".</div>';
-        document.getElementById('ui-hotel-pending').innerText = money(0, curCode());
-        document.getElementById('ui-hotel-paid').innerText = money(0, curCode());
         return;
       }
       listEl.innerHTML = sortedHotels().map(h => {
@@ -3246,7 +3288,7 @@
         const extra = bookingExtraHtml(h);
 
         if (h.paid) {
-          paid[h.currency] = (paid[h.currency] || 0) + (h.finalPrice || 0);
+          const hi = hotelIls(h);
           return `
             <div class="hotel-card paid">
               <div class="hotel-header">
@@ -3254,19 +3296,18 @@
                 <div class="badge-paid">✔️ חויב</div>
               </div>
               <div class="hotel-footer" style="border-top:none; padding-top:0;">
-                <div style="font-size:0.8rem; color:var(--text-muted);">סכום סופי: <strong style="color:var(--text-main);">${money(h.finalPrice, h.currency)}</strong>${h.payment ? ' • ' + escapeHtml(h.payment) : ''}${paidDateLabel(h) ? ' • ' + escapeHtml(paidDateLabel(h)) : ''}</div>
-                <button class="link-btn" style="width:auto; padding:4px 8px; color:var(--accent-red);" data-id="${hid}" onclick="unpayHotel(this.dataset.id)" title="מוחק את ההוצאה ומחזיר את המלון לסטטוס ממתין">בטל חיוב</button>
+                <div style="font-size:0.8rem; color:var(--text-muted);">סכום סופי: <strong style="color:var(--text-main);">${money(h.finalPrice, h.currency)}${ilsTailHtml(hi.v, hi.est, h.currency)}</strong>${h.payment ? ' • ' + escapeHtml(h.payment) : ''}${paidDateLabel(h) ? ' • ' + escapeHtml(paidDateLabel(h)) : ''}</div>
+                <button class="link-btn" style="width:auto; padding:4px 8px; color:var(--accent-red); white-space:nowrap; flex-shrink:0;" data-id="${hid}" onclick="unpayHotel(this.dataset.id)" title="מוחק את ההוצאה ומחזיר את המלון לסטטוס ממתין">בטל חיוב</button>
               </div>
             <div class="hotel-remove"><button class="link-btn" data-id="${hid}" onclick="editHotel(this.dataset.id)" title="עריכת פרטי ההזמנה">✏️ ערוך</button><button class="link-btn" data-id="${hid}" onclick="removeHotel(this.dataset.id)" title="הסרה מהרשימה">🗑️ הסר ${h.kind === 'car' ? 'רכב' : 'מלון'}</button></div>
             </div>
           `;
         }
 
-        pending[h.currency] = (pending[h.currency] || 0) + h.basePrice;
         const draft = hotelDrafts[h.id] || {};
         const amtVal = draft.amount !== undefined ? draft.amount : (h.basePrice > 0 ? h.basePrice : '');
         const foreignCur = h.currency !== curCode();     // cash/LAYA wallets are per currency: a foreign-currency booking is paid by card
-        const payVal = foreignCur || (draft.payment === 'LAYA' && !layaOn()) ? 'אשראי' : (draft.payment || 'אשראי');
+        const payVal = hotelPayVal(h), est = hotelIls(h);
         const dateVal = ISO_DATE.test(draft.date || '') ? draft.date : dateToIso(new Date());   // default: today
         return `
           <div class="hotel-card">
@@ -3274,7 +3315,7 @@
               <div><div class="hotel-name">${name}</div><div class="hotel-dates">${dates}</div>${extra}</div>
               <div class="badge-pending">⏳ ממתין לחיוב</div>
             </div>
-            <div style="font-size:0.8rem; margin-bottom:8px;">הזמנה מקורית: ${h.basePrice > 0 ? money(h.basePrice, h.currency) : 'מחיר לא ידוע'}</div>
+            <div style="font-size:0.8rem; margin-bottom:8px;">הזמנה מקורית: ${h.basePrice > 0 ? money(h.basePrice, h.currency) : 'מחיר לא ידוע'}<span id="hotel-est-${hid}">${h.basePrice > 0 ? ilsTailHtml(est.v, true, h.currency) : ''}</span></div>
 
             <div style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:10px;">
               <span>סכום סופי לחיוב (${escapeHtml(rateOf(h.currency).symbol)}):${tipHtml(TIPS.hotelAmt)}</span>
@@ -3289,7 +3330,7 @@
             </div>
 
             <div class="hotel-footer">
-              <span style="display:flex; align-items:center; gap:2px;"><select id="hotel-pay-${hid}" class="pay-select" data-id="${hid}" onchange="setHotelDraft(this.dataset.id, 'payment', this.value)">
+              <span style="display:flex; align-items:center; gap:2px;"><select id="hotel-pay-${hid}" class="pay-select" data-id="${hid}" onchange="hotelPayChanged(this)">
                 <option value="אשראי" ${payVal === 'אשראי' ? 'selected' : ''}>💳 אשראי</option>
                 ${foreignCur ? '' : `${layaOn() ? `<option value="LAYA" ${payVal === 'LAYA' ? 'selected' : ''}>💳 LAYA</option>` : ''}
                 <option value="מזומן" ${payVal === 'מזומן' ? 'selected' : ''}>💵 מזומן</option>`}
@@ -3300,9 +3341,6 @@
           </div>
         `;
       }).join('');
-
-      document.getElementById('ui-hotel-pending').innerText = sumsToString(pending);
-      document.getElementById('ui-hotel-paid').innerText = sumsToString(paid);
     }
 
     // ---------- Google Maps navigation + booking details ----------
@@ -4500,9 +4538,12 @@
       const dup = charged ? resDuplicate(r) : null;
       const le = charged ? appData.expenses.find(e => e.resId === r.id) : null;
       if (r.bookedOn) bits.push('📝 הוזמן ' + bookedLabel(r.bookedOn, r.date));
-      const paidLine = le ? '💳 נרשם כהוצאה' + (le.shared ? ` · 🤝 שלי ${money(myAmt(le), le.currency)}` : '') : '';   // its own line
+      // v71: the ₪ of a paid booking is its expense at the payment's rate (what the totals count); unpaid: ≈ today's rate
+      const ilsTail = (v, est, code) => code === 'ILS' ? '' : ` · ${est ? '≈\u00A0' : ''}${ilsStr(v, 0)}${est ? ' לפי השער היום' : ''}`;
+      const paidLine = le ? '💳 נרשם כהוצאה: ' + money(le.amount, le.currency) + (le.shared ? ` · 🤝 שלי ${money(myAmt(le), le.currency)}` : '')
+        + ilsTail(expIls(le, myAmt(le)), !hasRate(le), le.currency) : '';   // its own line
       if (charged) { /* shown on its own line below */ }
-      else if (r.price) bits.push('לתשלום: ' + money(r.price, r.currency));
+      else if (r.price) bits.push('לתשלום: ' + money(r.price, r.currency) + ilsTail(toIls(r.price, r.currency, 'אשראי'), true, r.currency));
       else if (r.kind === 'flight' && r.confirmation) {
         const payer = appData.reservations.find(o => o !== r && o.kind === 'flight' && o.confirmation === r.confirmation && (o.price || appData.expenses.some(e => e.resId === o.id)));
         if (payer) bits.push('המחיר כלול בכרטיס של ' + (payer.flightNumber || 'הטיסה הראשונה'));
