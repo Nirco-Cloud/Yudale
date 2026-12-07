@@ -732,6 +732,8 @@
     .bk-warn { color: var(--accent-red); font-size: 0.75rem; }
     .bk-prepaid { min-height: 36px; display: flex; align-items: center; gap: 6px; font-size: 0.78rem; margin-top: 4px; }
     .bk-prepaid input { width: 16px; height: 16px; }
+    .h-charge { font-size: 0.8rem; margin: -4px 0 8px; color: var(--text-muted); }
+    .h-charge.late { color: var(--accent-red); font-weight: 600; }
     .res-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; direction: rtl; overflow-wrap: anywhere; }
     #bk-paste { width: 100%; min-height: 110px; direction: ltr; text-align: left; font-family: monospace; font-size: 0.75rem; }
     .dialog h3 { margin-bottom: 12px; }
@@ -1226,7 +1228,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 72 · 07/12/2026 · cb2061</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 73 · 07/12/2026 · b04e3d</span></div>
     </div>
 
   </div>
@@ -1676,6 +1678,7 @@
           const g = parseHotelText(h.dates);
           if (g) { h.checkIn = g.checkIn; h.checkOut = g.checkOut; } else { delete h.checkIn; delete h.checkOut; }
         }
+        if ('chargeDate' in h && !realDate(h.chargeDate)) delete h.chargeDate;   // v73: a scheduled charge day, only a real date
       });
       out.reservations = (Array.isArray(d.reservations) ? d.reservations : [])
         .filter(r => r && typeof r.name === 'string' && r.name.trim() && ISO_DATE.test(r.date || '') && dateToIso(isoToDate(r.date)) === r.date)
@@ -1685,6 +1688,7 @@
           if (typeof r.price === 'number' && r.price > 0 && r.price <= 1e9 && DEFAULT_RATES[r.currency]) { o.price = r.price; o.currency = r.currency; }
           if (Array.isArray(r.notDup)) o.notDup = r.notDup.filter(x => typeof x === 'string').slice(0, 50);   // "not the same payment" answers
           if (ISO_DATE.test(r.bookedOn || '') && dateToIso(isoToDate(r.bookedOn)) === r.bookedOn) o.bookedOn = r.bookedOn;   // day the booking was made / paid
+          if (ISO_DATE.test(r.chargeDate || '') && dateToIso(isoToDate(r.chargeDate)) === r.chargeDate) o.chargeDate = r.chargeDate;   // v73: a scheduled charge
           return o;
         });
 
@@ -3367,7 +3371,7 @@
         const amtVal = draft.amount !== undefined ? draft.amount : (h.basePrice > 0 ? h.basePrice : '');
         const foreignCur = h.currency !== curCode();     // cash/LAYA wallets are per currency: a foreign-currency booking is paid by card
         const payVal = hotelPayVal(h), est = hotelIls(h);
-        const dateVal = ISO_DATE.test(draft.date || '') ? draft.date : dateToIso(new Date());   // default: today
+        const dateVal = ISO_DATE.test(draft.date || '') ? draft.date : ISO_DATE.test(h.chargeDate || '') ? h.chargeDate : dateToIso(new Date());   // default: its scheduled charge day (v73), else today
         return `
           <div class="hotel-card">
             <div class="hotel-header">
@@ -3375,6 +3379,7 @@
               <div class="badge-pending">⏳ ממתין לחיוב</div>
             </div>
             <div style="font-size:0.8rem; margin-bottom:8px;">הזמנה מקורית: ${h.basePrice > 0 ? money(h.basePrice, h.currency) : 'מחיר לא ידוע'}<span id="hotel-est-${hid}">${h.basePrice > 0 ? ilsTailHtml(est.v, true, h.currency) : ''}</span></div>
+            ${ISO_DATE.test(h.chargeDate || '') ? `<div class="h-charge${h.chargeDate < dateToIso(new Date()) ? ' late' : ''}" data-el="chargedue">${escapeHtml(chargeDueText(h.chargeDate))}</div>` : ''}
 
             <div style="display:flex; align-items:center; gap:8px; font-size:0.8rem; margin-bottom:10px;">
               <span>סכום סופי לחיוב (${escapeHtml(rateOf(h.currency).symbol)}):${tipHtml(TIPS.hotelAmt)}</span>
@@ -4603,6 +4608,7 @@
         + ilsTail(expIls(le, myAmt(le)), !hasRate(le), le.currency) : '';   // its own line
       if (charged) { /* shown on its own line below */ }
       else if (r.price) bits.push('לתשלום: ' + money(r.price, r.currency) + ilsTail(toIls(r.price, r.currency, 'אשראי'), true, r.currency));
+      if (!charged && ISO_DATE.test(r.chargeDate || '')) bits.push(chargeDueText(r.chargeDate));   // v73: a scheduled charge
       else if (r.kind === 'flight' && r.confirmation) {
         const payer = appData.reservations.find(o => o !== r && o.kind === 'flight' && o.confirmation === r.confirmation && (o.price || appData.expenses.some(e => e.resId === o.id)));
         if (payer) bits.push('המחיר כלול בכרטיס של ' + (payer.flightNumber || 'הטיסה הראשונה'));
@@ -4705,7 +4711,7 @@
           ${more ? `<button type="button" class="nav-link" data-act="more" style="cursor:pointer; margin-top:4px;">הצג עוד הוצאות</button>` : ''}
         </div>` : ''}
         <label class="field-label">סכום ששולם (${escapeHtml(rateOf(r.currency).symbol)})<input type="number" class="text-input" data-el="amt" inputmode="decimal" style="direction:ltr;" value="${escapeHtml(r.price)}"></label>
-        <label class="field-label">תאריך התשלום<input type="date" class="text-input" data-el="date" style="direction:ltr;" value="${r.bookedOn || dateToIso(new Date())}" max="9999-12-31"></label>
+        <label class="field-label">תאריך התשלום<input type="date" class="text-input" data-el="date" style="direction:ltr;" value="${r.chargeDate || r.bookedOn || dateToIso(new Date())}" max="9999-12-31"></label>
         <label class="field-label">אמצעי תשלום<select class="select-input" data-el="pay">
           <option value="אשראי">💳 אשראי</option>
           ${sameCur ? (layaOn() ? '<option value="LAYA">💳 LAYA</option>' : '') + '<option value="מזומן">💵 מזומן</option>' : ''}
@@ -4933,26 +4939,26 @@ Return ONLY valid JSON, with no text before or after it and no code fences, in e
   "bookings": [
     { "kind": "hotel", "name": "", "address": "", "city": "", "country": "",
       "checkIn": "YYYY-MM-DD", "checkOut": "YYYY-MM-DD",
-      "price": 0, "currency": "JPY", "payment": "prepaid",
+      "price": 0, "currency": "JPY", "payment": "prepaid|scheduled|pay_later|unknown", "chargeDate": "YYYY-MM-DD",
       "confirmation": "", "provider": "" },
     { "kind": "flight", "airline": "", "flightNumber": "",
       "from": "TLV", "to": "NRT",
       "departure": "YYYY-MM-DDTHH:MM", "arrival": "YYYY-MM-DDTHH:MM",
-      "price": 0, "currency": "USD", "payment": "prepaid",
+      "price": 0, "currency": "USD", "payment": "prepaid|scheduled|pay_later|unknown", "chargeDate": "YYYY-MM-DD",
       "confirmation": "", "passengers": ["", ""], "passengersCount": 2,
       "pricePerPerson": null, "priceSource": "invoice", "bookedOn": "YYYY-MM-DD" },
     { "kind": "car", "company": "",
       "pickupPlace": "", "pickupAddress": "", "pickup": "YYYY-MM-DDTHH:MM",
       "returnPlace": "", "returnAddress": "", "return": "YYYY-MM-DDTHH:MM",
-      "price": 0, "currency": "JPY", "payment": "pay_later",
+      "price": 0, "currency": "JPY", "payment": "prepaid|scheduled|pay_later|unknown", "chargeDate": "YYYY-MM-DD",
       "confirmation": "", "bookedOn": "YYYY-MM-DD" },
     { "kind": "activity", "category": "restaurant|attraction|tour|show|transport|other",
       "name": "", "address": "", "city": "",
       "date": "YYYY-MM-DD", "time": "HH:MM",
-      "people": 2, "price": 0, "currency": "JPY", "payment": "prepaid",
+      "people": 2, "price": 0, "currency": "JPY", "payment": "prepaid|scheduled|pay_later|unknown", "chargeDate": "YYYY-MM-DD",
       "confirmation": "", "provider": "", "bookedOn": "YYYY-MM-DD" },
     { "kind": "extra", "category": "insurance|esim|visa|parking|lounge|baggage|other",
-      "name": "", "provider": "", "price": 0, "currency": "ILS", "payment": "prepaid",
+      "name": "", "provider": "", "price": 0, "currency": "ILS", "payment": "prepaid|scheduled|pay_later|unknown", "chargeDate": "YYYY-MM-DD",
       "bookedOn": "YYYY-MM-DD", "coverageFrom": "YYYY-MM-DD", "coverageTo": "YYYY-MM-DD",
       "confirmation": "" }
   ]
@@ -4966,7 +4972,11 @@ Rules:
 - FLIGHT PRICES: find the airline's invoice / tax invoice / receipt / payment confirmation for the booking (in Hebrew: חשבונית, חשבונית מס, קבלה, אישור תשלום), often a separate email or a PDF attachment from the airline or agency. price = the TOTAL amount charged for ALL passengers on the booking, including taxes and fees. Do NOT use a per-person fare as price. List every passenger in "passengers" and set "passengersCount". If only a per-person fare is shown, set price to null and put that fare in "pricePerPerson". priceSource = "invoice", "receipt", "confirmation" or "fare" (where the price came from).
 - For every booking with several people (rooms, tickets, tables), price is the total for everyone, not per person.
 - price = total cost of the booking as a plain number (no currency symbols, no thousands separators), in the currency shown in the email. currency = 3-letter ISO code (JPY, ILS, USD, EUR...).
-- payment = "prepaid" if already charged, "pay_later" if paid at the hotel or at pickup, "unknown" if not clear.
+- payment = "prepaid" ONLY when an email or receipt shows the amount was actually charged: a receipt, an invoice, "payment received", "charged to your card", or a Booking.com / Agoda "Paid" or "Payment successful".
+- payment = "scheduled" when the card will be charged later, on a date: "You'll pay on...", "Payment scheduled", "Upcoming charge on...", "We'll charge your card on...", "Pay online later", "Book now, pay later", or a free-cancellation booking that is charged before arrival. chargeDate = that date (YYYY-MM-DD), or null if it is not shown. On Booking.com, a transaction with status "Scheduled" is NOT charged yet: use "scheduled".
+- A card saved only as a guarantee is NOT prepaid.
+- payment = "pay_later" when it is paid at the property, at pickup or at the counter.
+- If unsure, use "unknown". Never guess "prepaid". chargeDate = null unless payment is "scheduled".
 - bookedOn = the date the booking was made and paid (the date of the booking confirmation, invoice or receipt email), YYYY-MM-DD. This is NOT the travel date.
 - Dates are YYYY-MM-DD. Times are 24-hour HH:MM, local time at that place.
 - address = full street address as written in the email, for hotels, car pickup/return and activities.
@@ -5103,13 +5113,29 @@ Rules:
       } else n = NaN;
       return isFinite(n) && n > 0 && n <= 1e9 ? n : null;
     }
+    // v73: "scheduled" = the card will be charged later on a date (Booking.com "Scheduled · Upcoming charge on…"): NOT charged yet.
+    // Checked first, so "will be charged" / "יחויב" never fall through to "charged" / "חויב" (prepaid).
     function bkPayment(v) {
       const p = bkStr(v, 80).toLowerCase();
+      if (/schedul|pay(ing)? online later|upcoming|will be charged|to be charged|will charge|we'll charge|not (yet )?charged|charge on\b|charge date|due on \d|מתוזמן|יחויב|ייגבה|יגבה|חיוב עתידי|לא חויב/.test(p)) return 'scheduled';
       if (/not paid|unpaid|pay[_ ]?later|later|at (the )?(hotel|property|pickup|desk|counter|check-?in)|on arrival|on site|upon|due|payable|pay at|to be paid|לא שולם|בהגעה|במקום/.test(p)) return 'pay_later';
       if (/deposit|partial|partly|מקדמה|חלקי/.test(p)) return 'unknown';
-      if (/prepaid|paid|charged|שולם/.test(p)) return 'prepaid';
+      if (/prepaid|paid|charged|payment success|payment received|שולם|חויב/.test(p)) return 'prepaid';
       return 'unknown';
     }
+    // the day a scheduled charge will happen: a real YYYY-MM-DD date, else ''
+    function bkChargeDate(v) {
+      const m = /^(\d{4}-\d{2}-\d{2})(?:$|[T\s])/.exec(bkStr(v, 30));
+      return m && dateToIso(isoToDate(m[1])) === m[1] ? m[1] : '';
+    }
+    // v73: "31/08/2027"; the line a booking that is not charged yet shows (preview, hotel card, reservations list)
+    const dmyFull = iso => iso.split('-').reverse().join('/');
+    function chargeDueText(cd) {
+      const today = dateToIso(new Date());
+      return cd > today ? `📅 יחויב ב-${dmyFull(cd)}` : cd === today ? `📅 יחויב היום (${dmyFull(cd)})` : `⏰ היה אמור להיות מחויב ב-${ddmm(cd)} — לאשר חיוב?`;
+    }
+    const BK_PAY_NOTE = { pay_later: '💳 תשלום במקום', unknown: '❔ לא ברור אם שולם' };
+    const bkPayNote = it => it.payment === 'scheduled' ? (it.chargeDate ? chargeDueText(it.chargeDate) : '📅 יחויב בהמשך (תאריך לא ידוע)') : BK_PAY_NOTE[it.payment] || '';
     function bkKind(v) {
       const k = bkStr(v, 40).toLowerCase();
       if (EXTRA_KIND_RE.test(k)) return 'extra';
@@ -5178,6 +5204,9 @@ Rules:
       else if (!it.price) it.notes.push('אין מחיר');
       if (it.price && it.currency && rateOf(it.currency).decimals === 0 && it.price % 1) it.notes.push('מחיר עם שבר במטבע בלי אגורות – בדוק');
       it.payment = bkPayment(b.payment);
+      { const cd = bkChargeDate(b.chargeDate || b.chargeOn || b.paymentDate || b.payOn);
+        if (cd && it.payment === 'unknown') it.payment = 'scheduled';   // a charge date with no clear status: a charge still to come
+        if (cd && it.payment === 'scheduled') it.chargeDate = cd; }
       it.confirmation = bkStr(b.confirmation, 60);
 
       if (it.kind === 'extra') {
@@ -5302,7 +5331,7 @@ Rules:
           (normName(r.name).includes(normName(it.name)) || normName(it.name).includes(normName(r.name))))) it.maybeDup = true;   // typed by hand earlier
         else if (!it.problems.length && it.kind === 'extra' && appData.expenses.some(e => !e.extraKey && e.category === EXTRA_CAT && e.currency === it.currency && Math.abs(e.amount - it.price) < 0.005)) it.maybeDup = true;
         seen.add(it.key);
-        it.prepaid = !!it.price && (it.kind === 'extra' || it.payment === 'prepaid' || (it.kind === 'flight' && it.payment === 'unknown'));
+        it.prepaid = !!it.price && (it.kind === 'extra' ? it.payment !== 'scheduled' : it.payment === 'prepaid');   // v73: only a real charge is pre-ticked
       });
       // a return leg without a price whose ticket was priced on another leg: say so instead of "no price"
       pendingBookings.forEach(it => {
@@ -5341,14 +5370,16 @@ Rules:
         const bad = it.problems.length > 0;
         const price = it.price ? money(it.price, it.currency) : '';
         return `<div class="bk-row${bad ? ' bad' : ''}">
-          <input type="checkbox" data-i="${i}" ${bad ? 'disabled' : it.maybeDup ? '' : 'checked'} aria-label="הוסף">
+          <input type="checkbox" data-i="${i}" ${bad ? 'disabled' : it.maybeDup || (it.kind === 'extra' && it.payment === 'scheduled') ? '' : 'checked'} aria-label="הוסף">
           <div class="bk-main">
             <div><strong>${escapeHtml(it.title)}</strong></div>
             <div class="bk-meta">${escapeHtml([it.when, price, it.kind === 'flight' && it.paxCount ? (it.paxCount === 1 ? 'נוסע אחד' : it.paxCount + ' נוסעים') : '', it.confirmation ? 'אישור ' + it.confirmation : ''].filter(Boolean).join(' · '))}</div>
             ${bad ? `<div class="bk-warn">⛔ ${escapeHtml(it.problems.join(', '))}</div>` : ''}
             ${!bad && it.maybeDup ? `<div class="bk-warn">⚠️ ייתכן שכבר קיים (אותו שם ותאריך) – סמן רק אם זו הזמנה נוספת</div>` : ''}
             ${!bad && it.notes.length ? `<div class="bk-meta">ℹ️ ${escapeHtml(it.notes.join(', '))}</div>` : ''}
-            ${!bad && it.kind === 'extra' ? `<div class="bk-meta">🧾 תירשם כהוצאה ששולמה (${escapeHtml(it.method)}) ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}</div>` : ''}
+            ${!bad && it.kind === 'extra' && it.payment === 'scheduled' ? `<div class="bk-meta" data-el="paynote">${escapeHtml(bkPayNote(it))} · עוד לא חויב: סמנו רק אם כבר חויב, ואז תירשם כהוצאה (${escapeHtml(it.method)}) ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}</div>`
+              : !bad && it.kind === 'extra' ? `<div class="bk-meta">🧾 תירשם כהוצאה ששולמה (${escapeHtml(it.method)}) ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}</div>` : ''}
+            ${!bad && it.kind !== 'extra' && bkPayNote(it) ? `<div class="bk-meta" data-el="paynote">${escapeHtml(bkPayNote(it))}</div>` : ''}
             ${!bad && it.price && it.kind !== 'extra' ? `<label class="bk-prepaid"><input type="checkbox" data-pre="${i}" ${it.prepaid ? 'checked' : ''}> שולם מראש (נרשם כהוצאה באשראי)</label>` : ''}
           </div>
         </div>`;
@@ -5469,7 +5500,7 @@ Rules:
       bkNext.target = entry.id;          // the next import (or a re-import) goes to the same trip
       document.getElementById('bk-paste').value = '';
       renderTripArchive(); renderBackupUi(); renderStartBanner(); paintBk();
-      showMsg('bk-msg', `נוספו ל${title}: ${bkAddedText(n)}.${n.expenses ? ` ${n.expenses} נרשמו כהוצאה ששולמה מראש.` : ''} ${tripTitle()} נשאר פתוח.`);
+      showMsg('bk-msg', `נוספו ל${title}: ${bkAddedText(n)}.${n.expenses ? ` ${n.expenses} נרשמו כהוצאה ששולמה מראש.` : ''}${n.scheduled ? ` ${n.scheduled} עוד לא חויבו (📅 חיוב מתוזמן).` : ''} ${tripTitle()} נשאר פתוח.`);
       showActionToast(`${total === 1 ? 'נוסף פריט אחד' : `נוספו ${total} פריטים`} ל${title}`, 'פתח', () => {
         if (openTrip(entry.id)) { bkMode = 'trip'; syncBkRange(); }
       });
@@ -5490,7 +5521,7 @@ Rules:
     // adds the chosen bookings to appData (the open trip, or another trip under withTrip) and returns the counts. Saves nothing.
     function addBookingsCore(items) {
       const have = existingBookingKeys();
-      let hotels = 0, cars = 0, flights = 0, acts = 0, expenses = 0, extras = 0;
+      let hotels = 0, cars = 0, flights = 0, acts = 0, expenses = 0, extras = 0, scheduled = 0;
       const today = dateToIso(new Date());
       // the user may tick a "maybe already exists" row on purpose: only exact keys block adding
       const prepaidExpense = (it, r, category, note) => {
@@ -5506,11 +5537,11 @@ Rules:
           if (!it.price || !it.currency) return;
           const e = { id: newId(), amount: it.price, currency: it.currency, category: EXTRA_CAT, payment: it.method,
             note: cutChars([it.name, it.provider && normName(it.provider) !== normName(it.name) ? it.provider : '', coverageTxt(it.coverage)].filter(Boolean).join(' · '), 160),
-            date: isoToDate(it.date).toISOString(), extraKey: it.key };
+            date: isoToDate(it.payment === 'scheduled' && it.chargeDate ? it.chargeDate : it.date).toISOString(), extraKey: it.key };
           if (it.coverage) e.coverage = { ...it.coverage };
           if (it.confirmation) e.confirmation = it.confirmation;
           // bought on an earlier day: no live rate; the day-rate lookup below stores that day's official rate. Today / later: today's rate
-          if (it.date >= today) stampRate(e);
+          if ((it.payment === 'scheduled' && it.chargeDate ? it.chargeDate : it.date) >= today) stampRate(e);
           appData.expenses.unshift(e);
           extras++;
           return;
@@ -5519,6 +5550,7 @@ Rules:
           const h = { id: newId(), name: it.name, checkIn: it.checkIn, checkOut: it.checkOut, dates: hotelRangeLabel(it.checkIn, it.checkOut),
             basePrice: it.price || 0, currency: it.currency || curCode(), paid: false, finalPrice: null };
           ['address', 'city', 'provider', 'confirmation'].forEach(k => { if (it[k]) h[k] = it[k]; });
+          if (!it.prepaid && it.chargeDate) { h.chargeDate = it.chargeDate; scheduled++; }   // v73: charged later: pending, with its day
           if (it.prepaid) {
             h.paid = true; h.finalPrice = it.price; h.payment = 'אשראי';
             appData.expenses.unshift(stampRate({ id: newId(), amount: it.price, currency: h.currency, category: 'מלון', payment: 'אשראי',
@@ -5534,6 +5566,7 @@ Rules:
         if (it.price && it.currency) { r.price = it.price; r.currency = it.currency; }
         if (it.confirmation) r.confirmation = it.confirmation;
         if (it.bookedOn) r.bookedOn = it.bookedOn;
+        if (!it.prepaid && it.chargeDate) { r.chargeDate = it.chargeDate; scheduled++; }   // v73: unpaid until the user records it
         if (it.kind === 'flight') {
           r.name = cutChars(it.title, 80);
           ['time', 'airline', 'flightNumber', 'from', 'to', 'arrivalDate', 'arrivalTime', 'passengers', 'passengersCount'].forEach(k => { if (it[k]) r[k] = it[k]; });
@@ -5555,7 +5588,7 @@ Rules:
         }
         appData.reservations.push(r);
       });
-      return { hotels, cars, flights, acts, expenses, extras };
+      return { hotels, cars, flights, acts, expenses, extras, scheduled };
     }
     const bkAddedText = ({ hotels, cars, flights, acts, extras }) => [hotels && heN(hotels, 'מלון אחד', 'מלונות'), flights && heN(flights, 'טיסה אחת', 'טיסות'), cars && heN(cars, 'השכרת רכב אחת', 'השכרות רכב'), acts && heN(acts, 'הזמנה נוספת אחת', 'הזמנות נוספות'), extras && heN(extras, `הוצאה אחת ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`, `הוצאות ב-${CAT_ICONS[EXTRA_CAT]} ${EXTRA_CAT}`)].filter(Boolean).join(', ');
     function addBookings(items) {
@@ -5565,7 +5598,7 @@ Rules:
       if (extras) backfillDayRates({ force: true });   // extras bought on earlier days: their own day's rate (when online)
       document.getElementById('bk-paste').value = '';
       const parts = bkAddedText(n);
-      showMsg('bk-msg', `נוספו ${parts}.${expenses ? ` ${expenses} נרשמו כהוצאה ששולמה מראש.` : ''}`);
+      showMsg('bk-msg', `נוספו ${parts}.${expenses ? ` ${expenses} נרשמו כהוצאה ששולמה מראש.` : ''}${n.scheduled ? ` ${n.scheduled} עוד לא חויבו (📅 חיוב מתוזמן).` : ''}`);
     }
 
     // ---------- Today card (home screen) ----------
@@ -6426,13 +6459,13 @@ Rules:
       hotels.forEach(h => {
         const e = hotelExp(h);
         if (h.paid && e) paidList.push({ name: h.name, ils: ilsOf(e) });
-        else if (h.basePrice > 0) dueList.push({ name: h.name, ils: toIls(h.basePrice, h.currency, ''), amt: money(h.basePrice, h.currency), date: h.checkIn || '' });
+        else if (h.basePrice > 0) dueList.push({ name: h.name, ils: toIls(h.basePrice, h.currency, ''), amt: money(h.basePrice, h.currency), date: h.checkIn || '', cd: h.chargeDate || '' });
         else noPrice++;
       });
       res.forEach(x => {
         const e = appData.expenses.find(y => y.resId === x.id);
         if (e) paidList.push({ name: x.name, ils: ilsOf(e) });
-        else if (x.price) dueList.push({ name: x.name, ils: toIls(x.price, x.currency, ''), amt: money(x.price, x.currency), date: x.date || '' });
+        else if (x.price) dueList.push({ name: x.name, ils: toIls(x.price, x.currency, ''), amt: money(x.price, x.currency), date: x.date || '', cd: x.chargeDate || '' });
         else if (!(x.kind === 'flight' && x.confirmation && res.some(o => o !== x && o.kind === 'flight' && o.confirmation === x.confirmation && (o.price || appData.expenses.some(y => y.resId === o.id))))) noPrice++;   // a leg included in another ticket is not "no price"
       });
       // a booking charge whose booking was removed still counts as paid (the bookings total of the report)
@@ -6463,7 +6496,7 @@ Rules:
       h += line('📅 הזמנות', P.count ? ils(P.paidIls + P.dueIls) : '—', P.count ? `${escapeHtml(heN(P.count, 'הזמנה אחת', 'הזמנות'))}${P.noPrice ? ` · ${escapeHtml(heN(P.noPrice, 'אחת בלי מחיר', 'בלי מחיר'))}` : ''}` : 'עוד אין מלונות או טיסות');
       if (P.count || P.paid.length) {
         h += line('✔ שולם', ils(P.paidIls), escapeHtml(heN(P.paid.length, 'חיוב אחד', 'חיובים')), 'pl-ok');
-        h += line('⏳ לתשלום', P.due.length ? ils(P.dueIls) : '—', P.due.length ? P.due.slice(0, 3).map(x => `<span class="nw"><bdi>${escapeHtml(x.name)}</bdi> <bdi>${escapeHtml(x.amt)}</bdi></span>`).join(' · ') + (P.due.length > 3 ? ` · ועוד ${P.due.length - 3}` : '') : 'הכול שולם', P.due.length ? 'pl-due' : '');
+        h += line('⏳ לתשלום', P.due.length ? ils(P.dueIls) : '—', P.due.length ? P.due.slice(0, 3).map(x => `<span class="nw"><bdi>${escapeHtml(x.name)}</bdi> <bdi>${escapeHtml(x.amt)}</bdi>${ISO_DATE.test(x.cd || '') ? ` <span class="pl-cd">${x.cd < P.today ? '⏰' : '📅'}\u00A0<bdi>${escapeHtml(ddmm(x.cd) + (x.cd.slice(0, 4) !== P.today.slice(0, 4) ? '/' + x.cd.slice(2, 4) : ''))}</bdi></span>` : ''}</span>`).join(' · ') + (P.due.length > 3 ? ` · ועוד ${P.due.length - 3}` : '') : 'הכול שולם', P.due.length ? 'pl-due' : '');
       }
       h += line('🧾 קניות לפני הטיול', P.pre.length ? ils(P.preIls) : '—', P.pre.length ? `${escapeHtml(heN(P.pre.length, 'רכישה אחת', 'רכישות'))}${P.extraIls ? ` · מזה 🛡️ ביטוח ושירותים ${ils(P.extraIls)}` : ''}` : 'ביטוח, כרטיס SIM, ציוד…');
       if (C.items.length) h += line('💳 באשראי', ils(C.total), `<span class="nw">${C.billed.length ? `חויב עד ${num(ddmm(C.bill.last))}: ${ils(C.billedIls)}` : 'עוד לא חויב'}</span>${C.due.length ? `<br><span class="nw">יחויב ב-${num(ddmm(C.bill.next))}: ${ils(C.dueIls)}</span>` : ''}`);
