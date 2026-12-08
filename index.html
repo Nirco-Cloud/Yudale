@@ -183,6 +183,66 @@
     .plan-card .pl-due .pl-v { color: #b45309; }
     @media (prefers-color-scheme: dark) { .plan-card .pl-ok .pl-v { color: var(--accent-green); } .plan-card .pl-due .pl-v { color: var(--accent-amber); } }
     .plan-card .pl-hint { display: block; width: 100%; text-align: start; margin-top: 6px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--card-border); background: var(--input-bg); color: var(--primary-text); font-size: 0.78rem; font-weight: 600; cursor: pointer; line-height: 1.45; }
+    /* v75: 🐷 קופת טיולים */
+    .save-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; border: 1px solid var(--accent-amber); border-inline-start-width: 4px; background: var(--card-bg); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+    .save-banner[hidden] { display: none; }
+    .save-banner .svb-t { flex: 1 1 190px; min-width: 0; font-size: 0.88rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+    .save-banner .svb-acts { display: flex; gap: 6px; margin-inline-start: auto; }
+    .save-banner button { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--primary-text); background: none; color: var(--primary-text); font-weight: 700; cursor: pointer; font-size: 0.82rem; white-space: nowrap; }
+    .save-banner button.svb-go { background: var(--btn-solid); border-color: var(--btn-solid); color: #fff; }
+    .sv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .sv-top h2 { font-size: 1.1rem; margin: 0; }
+    .sv-back { border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-main); border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
+    .sv-year { width: auto; min-width: 96px; margin: 0; padding: 8px 10px; }
+    .sv-nums { display: flex; gap: 10px; }
+    .sv-nums > div { flex: 1 1 0; min-width: 0; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 12px; }
+    .sv-nums small { display: block; font-size: 0.76rem; color: var(--text-muted); font-weight: 600; }
+    .sv-nums b { display: block; font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
+    .sv-bar { height: 12px; border-radius: 999px; background: var(--input-bg); border: 1px solid var(--card-border); margin: 12px 0 4px; overflow: hidden; }
+    .sv-bar span { display: block; height: 100%; background: var(--btn-solid); border-radius: 999px; }
+    .sv-pct { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .sv-status { margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 0.86rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+    .sv-status.ok { background: rgba(16, 185, 129, 0.12); color: #047857; }
+    .sv-status.need { background: rgba(245, 158, 11, 0.13); color: #92400e; }
+    .sv-status small { display: block; font-weight: 400; font-size: 0.76rem; color: inherit; margin-top: 2px; }
+    .sv-acts { display: flex; gap: 10px; margin-top: 12px; }
+    .sv-acts .primary-btn { margin: 0; padding: 12px; }
+    .sv-trip { padding: 10px 0; border-top: 1px solid var(--card-border); }
+    .sv-trip:first-of-type { border-top: none; padding-top: 0; }
+    .sv-tn { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 0.92rem; overflow-wrap: anywhere; }
+    .sv-tn .trip-badge { font-size: 0.68rem; }
+    .sv-ts { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+    .sv-calc { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 0.82rem; }
+    .sv-calc .sv-parts { min-width: 0; color: var(--text-main); overflow-wrap: anywhere; }
+    .sv-calc .sv-exp { white-space: nowrap; font-size: 0.95rem; }
+    .sv-mini { border: 1px dashed var(--primary-text); background: none; color: var(--primary-text); border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 0.8rem; cursor: pointer; margin-top: 6px; }
+    .sv-edit { border: none; background: none; color: var(--primary-text); font-weight: 600; font-size: 0.78rem; cursor: pointer; padding: 4px 6px; }
+    .sv-note { font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+    .sv-month { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin: 12px 0 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .sv-month:first-of-type { margin-top: 0; }
+    .sv-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--card-border); font-size: 0.86rem; }
+    .sv-row .sv-rd { color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; }
+    .sv-row .sv-rn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sv-row .sv-ra { white-space: nowrap; font-weight: 700; }
+    .sv-row .sv-ra.dep { color: #047857; }
+    .sv-row .sv-ra.wd { color: #b91c1c; }
+    .sv-row button { border: none; background: none; cursor: pointer; font-size: 0.95rem; padding: 4px; min-width: 32px; min-height: 32px; }
+    .sv-chart { width: 100%; height: auto; display: block; direction: ltr; }
+    .sv-chart text { font-size: 10px; fill: var(--text-muted); }
+    .sv-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; }
+    .sv-legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--primary-text); vertical-align: middle; margin-inline-end: 4px; }
+    .sv-legend i.tgt { border-top: 2px dashed var(--text-muted); }
+    .sv-type { display: flex; gap: 8px; margin-bottom: 10px; }
+    .sv-type button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-main); font-weight: 700; cursor: pointer; }
+    .sv-type button[aria-pressed=true] { background: var(--btn-solid); border-color: var(--btn-solid); color: #fff; }
+    .sv-sug { display: block; width: 100%; text-align: start; margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--card-border); background: var(--input-bg); color: var(--primary-text); font-size: 0.82rem; font-weight: 600; cursor: pointer; line-height: 1.45; }
+    .sv-prev { font-size: 0.82rem; color: var(--text-main); margin: 8px 0 12px; font-weight: 600; }
+    .sv-lbl { display: block; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; margin-top: 8px; }
+    .sv-err { color: #b91c1c; font-size: 0.8rem; font-weight: 600; min-height: 1em; margin-top: 4px; }
+    @media (prefers-color-scheme: dark) {
+      .sv-status.ok { color: #34d399; } .sv-status.need { color: #fbbf24; }
+      .sv-row .sv-ra.dep { color: #34d399; } .sv-row .sv-ra.wd, .sv-err { color: #f87171; }
+    }
     .trip-exp { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; background: var(--input-bg); }
     .trip-exp[hidden] { display: none; }
     .trip-exp-h { flex: 1 1 100%; font-size: 0.74rem; color: var(--text-muted); font-weight: 700; }
@@ -807,6 +867,7 @@
       </div>
       <div class="start-banner" id="start-trip-banner" role="status" hidden></div>
       <div class="past-banner" id="past-trip-banner" hidden></div>
+      <div class="save-banner" id="save-banner" role="status" hidden></div>
       <div class="card plan-card" id="plan-card" hidden></div>
       <div class="install-tip" id="install-tip">
         <button onclick="dismissInstallTip()" aria-label="סגור">✕</button>
@@ -1208,6 +1269,16 @@
         <button class="primary-btn btn-secondary laya-only" id="reset-laya-btn" onclick="setWalletBalance('laya')">💳 עדכן יתרת LAYA</button>
       </div>
 
+      <div class="card" id="savings-settings">
+        <div class="card-title"><span>🐷 קופת טיולים</span></div>
+        <p style="font-size:0.8rem; margin-bottom:8px; color:var(--text-muted);">חיסכון חודשי לטיולים של השנה: יעד לפי העלות הצפויה של הטיולים, הפקדות ומשיכות.</p>
+        <button class="primary-btn btn-secondary" style="margin:0 0 4px;" onclick="openSavings()">🐷 פתח את קופת הטיולים</button>
+        <div class="setting-row">
+          <span>🔔 תזכורת הפקדה ב-15 לחודש</span>
+          <label class="switch"><input type="checkbox" id="setting-save-remind" role="switch" aria-label="תזכורת הפקדה ב-15 לחודש" onchange="setSaveRemind(this.checked)"><span class="track"></span></label>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-title"><span>🛟 גיבוי אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="פעם ביום האפליקציה שומרת עותק פנימי של הנתונים (7 ימים אחרונים) ומזכירה לך לשמור קובץ גיבוי. עותק פנימי מגן מטעויות; רק קובץ מגן מאיבוד הטלפון או מחיקת נתוני הדפדפן." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
         <div id="backup-status" class="status-box"></div>
@@ -1229,8 +1300,10 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 74 · 07/12/2026 · aacf5f</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 76 · 08/12/2026 · 4d8689</span></div>
     </div>
+
+    <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
 
   </div>
 
@@ -1820,7 +1893,10 @@
         () => renderPastBanner(),
         () => renderPlanCard(),
         () => syncBkRange(),
-        () => renderStartBanner()
+        () => renderStartBanner(),
+        () => renderSaveBanner(),
+        () => renderSaveSettings(),
+        () => { if (savingsOpen()) renderSavings(); }
       ].forEach(fn => { try { fn(); } catch (err) { console.error(err); } });   // one broken section must never blank the others
     }
 
@@ -6496,6 +6572,7 @@ Rules:
         <h3>🧳 הטיולים שלי</h3>
         <div class="trips-list" data-el="list">${tripListHtml()}</div>
         <button type="button" class="primary-btn btn-secondary" data-act="gem" style="margin-top:12px">📥 הזמנות לטיול הבא מ-Gemini</button>
+        <button type="button" class="primary-btn btn-secondary" data-act="sav">🐷 קופת טיולים</button>
         <p class="trips-note">פתיחת טיול שומרת את הטיול הפתוח ברשימה. לכל טיול ההגדרות שלו, וגם טיול שהסתיים אפשר לערוך (למשל דוח שהגיע אחרי החזרה).</p>
         <div class="dialog-actions">
           <button class="primary-btn btn-secondary" data-act="new">🧳 טיול חדש</button>
@@ -6505,6 +6582,7 @@ Rules:
       ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
       ov.querySelector('[data-act=new]').onclick = () => { ov.remove(); openNewTrip(); };
       ov.querySelector('[data-act=gem]').onclick = () => { ov.remove(); openBookingsImport('next'); };
+      ov.querySelector('[data-act=sav]').onclick = () => openSavings();
       return ov;
     }
     function renderTripArchive() {
@@ -6618,7 +6696,7 @@ Rules:
     function startBannerGo(id) {
       if (openTrip(id)) { const home = document.getElementById('nav-home'); if (home && !onHome()) switchTab('home', home); }
     }
-    function startBannerLaterTap(id) { startBannerLater.add(id); renderStartBanner(); }
+    function startBannerLaterTap(id) { startBannerLater.add(id); renderStartBanner(); try { renderSaveBanner(); } catch (_) {} }   // v75: the pot's reminder may show now
 
     // ---- the wrong-trip question: a day outside the open trip that another trip in the list covers ----
     const tripNameIn = t => String(t || '').replace(/^טיול\s+/, '');   // "לטיול יפן 2026", not "לטיול טיול יפן 2026"
@@ -6712,6 +6790,7 @@ Rules:
       const parts = [];
       if (keepOpenTrip()) parts.push([tripIdOf(), dataPrint()]);
       if (!openOnly) readTrips().forEach(t => parts.push([t.id, entryMeta(t).print || '']));
+      if (!openOnly) { const sp = savPrint(); if (sp) parts.push(['~savings', sp]); }   // v75: the pot (only once it is used)
       parts.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
       return hashStr(JSON.stringify(parts));
     }
@@ -6726,7 +6805,8 @@ Rules:
         try { x.data = JSON.parse(t.json); } catch (e) { x.json = t.json; }   // unreadable: kept as it is
         return x;
       });
-      return Object.assign({}, appData, { allTrips: { format: ALL_TRIPS_FORMAT, v: 1, app: 70, at: new Date().toISOString(), open: appData.settings.tripId || null, trips } });
+      const sav = savForBackup();   // v75: the 🐷 pot, next to the trips (older versions ignore it)
+      return Object.assign({}, appData, { allTrips: { format: ALL_TRIPS_FORMAT, v: 1, app: 70, at: new Date().toISOString(), open: appData.settings.tripId || null, trips, ...(sav ? { savings: sav } : {}) } });
     }
     function importAllTrips(parsed) {
       const { allTrips, ...openRaw } = parsed;
@@ -6745,9 +6825,11 @@ Rules:
       const openTitle = withTrip(open, () => tripTitle());
       const nExp = open.expenses.length + metas.reduce((s, m) => s + (m.count || 0), 0);
       const names = [openTitle].concat(metas.map(m => m.title));
+      const fileSav = allTrips.savings && Array.isArray(allTrips.savings.entries) ? allTrips.savings : null;
+      const savText = fileSav ? ` 🐷 קופת הטיולים: ${heN(fileSav.entries.length, 'רשומה אחת', 'רשומות')} בקובץ; רשומות חדשות מתווספות למה שכבר במכשיר, ושום רשומה לא נמחקת.` : '';
       confirmDialog({
         title: '📤 ייבוא גיבוי של כל הטיולים',
-        text: `בקובץ ${heN(names.length, 'טיול אחד', 'טיולים')} (${names.join(', ')}), ${heN(nExp, 'הוצאה אחת', 'הוצאות')} בסך הכל. ייפתח: ${openTitle}. טיול שכבר נמצא במכשיר מתעדכן לגרסה שבקובץ; אם הגרסה במכשיר שונה, היא נשמרת ברשימה כ"גרסה נוספת". טיולים שאינם בקובץ נשארים. להמשיך?`,
+        text: `בקובץ ${heN(names.length, 'טיול אחד', 'טיולים')} (${names.join(', ')}), ${heN(nExp, 'הוצאה אחת', 'הוצאות')} בסך הכל. ייפתח: ${openTitle}. טיול שכבר נמצא במכשיר מתעדכן לגרסה שבקובץ; אם הגרסה במכשיר שונה, היא נשמרת ברשימה כ"גרסה נוספת". טיולים שאינם בקובץ נשארים.${savText} להמשיך?`,
         okLabel: 'ייבא',
         onOk: () => {
           saveSafetyCopy('לפני ייבוא');
@@ -6769,10 +6851,11 @@ Rules:
           repairTicketDates();   // what the next start would do, done now (S70-08)
           if (!persist()) { appData = prev; writeTrips(oldList); persist(); renderAll(); archiveFailDialog('הייבוא'); return; }
           settleAfterImport();
+          const savRes = fileSav ? savMergeImport(fileSav) : null;
           expCur = null; expDay = 'today'; payTouched = false; formHook = null; shareSt = { on: false, partner: '', repaid: 'no' };
           Object.keys(hotelDrafts).forEach(k => delete hotelDrafts[k]);
           saveData();
-          showMsg('settings-msg', `יובאו ${heN(names.length, 'טיול אחד', 'טיולים')}. פתוח עכשיו: ${tripTitle()}`);
+          showMsg('settings-msg', `יובאו ${heN(names.length, 'טיול אחד', 'טיולים')}. פתוח עכשיו: ${tripTitle()}${savRes ? ` · 🐷 ${savRes.added + savRes.both ? heN(savRes.added + savRes.both, 'רשומה חדשה אחת', 'רשומות חדשות') : 'אין רשומות חדשות'} בקופה` : ''}`);
           backfillDayRates({ force: true });
         }
       });
@@ -7596,6 +7679,449 @@ ${opts && opts.exec ? '' : creditSec}
       return true;
     }
 
+    // ---------- v75: 🐷 קופת טיולים (a monthly savings pot for the trips of a calendar year) ----------
+    // Kept apart from every trip (its own key): it never changes a trip's expenses, totals, reports or CSV.
+    // Goal of a year = the expected cost of the trips that start in it. A trip's daily allowance ("כמה אתם מתכננים להוציא ביום,
+    // מעבר להזמנות?") is the trip's own daily budget (settings.dailyBudget, ₪), the same number the 📊 day list shows.
+    const SAV_KEY = 'japanTrackerSavings_v1';
+    const SAV_MAX = 1e7;
+    const savRound = v => Math.round(v * 100) / 100;
+    function savNormEntry(e) {
+      if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !e.id.trim()) return null;
+      const amount = savRound(Number(e.amount));
+      if (!(amount > 0 && amount <= SAV_MAX) || !ISO_DATE.test(e.date || '') || dateToIso(isoToDate(e.date)) !== e.date) return null;
+      return { id: e.id.slice(0, 60), date: e.date, amount, type: e.type === 'withdraw' ? 'withdraw' : 'deposit',
+        note: typeof e.note === 'string' ? e.note.trim().slice(0, 80) : '', ...(typeof e.upd === 'string' ? { upd: e.upd } : {}) };
+    }
+    function savNorm(x) {
+      x = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+      return { v: 1, entries: (Array.isArray(x.entries) ? x.entries : []).map(savNormEntry).filter(Boolean),
+        del: (Array.isArray(x.del) ? x.del : []).filter(s => typeof s === 'string').slice(-500),   // deleted here: an older backup does not bring them back
+        year: Number.isInteger(x.year) && x.year >= 2000 && x.year <= 2100 ? x.year : null, remind: x.remind !== false,
+        ...(x.used === true ? { used: true } : {}) };   // a daily allowance was set from the pot
+    }
+    function savRead() {
+      let raw = null;
+      try { raw = localStorage.getItem(SAV_KEY); } catch (e) { return savNorm({}); }
+      if (!raw) return savNorm({});
+      try { return savNorm(JSON.parse(raw)); }
+      catch (e) { try { if (!localStorage.getItem(SAV_KEY + '_corrupt_backup')) localStorage.setItem(SAV_KEY + '_corrupt_backup', raw); } catch (_) {} return savNorm({}); }
+    }
+    function savWrite(s) { try { localStorage.setItem(SAV_KEY, JSON.stringify(s)); return true; } catch (e) { console.error(e); return false; } }
+    const savHasStore = () => { try { return !!localStorage.getItem(SAV_KEY); } catch (e) { return false; } };
+    const savBalance = (s = savRead()) => savRound(s.entries.reduce((t, e) => t + (e.type === 'withdraw' ? -e.amount : e.amount), 0));
+    // the daily allowance of the trips in the list (read from the stored text, no parsing): [id, ₪]
+    function savAllowances() {
+      const out = [];
+      if (keepOpenTrip() && appData.settings.dailyBudget) out.push([tripIdOf(), appData.settings.dailyBudget]);
+      readTrips().forEach(t => { if (t.id === tripIdOf()) return; const m = /"dailyBudget":\s*([0-9.]+)/.exec(t.json); if (m && +m[1] > 0) out.push([t.id, +m[1]]); });
+      return out.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    }
+    // in use: an entry, or a daily allowance set from the pot (a daily budget set earlier in 📊 alone does not count)
+    const savInUse = (s = savRead()) => s.entries.length > 0 || !!s.used;
+    // part of the backup reminder's fingerprint ('' when the pot was never used: older fingerprints stay as they were)
+    function savPrint() {
+      if (!savHasStore()) return '';   // never opened: daily budgets set before v75 change nothing
+      const s = savRead(), al = savAllowances();
+      if (!s.entries.length && !al.length && s.remind) return '';
+      return hashStr(JSON.stringify([s.entries.slice().sort((a, b) => a.id < b.id ? -1 : 1), s.remind, al]));
+    }
+
+    // ---- the trips: one row per trip (the open one and the list; "גרסה נוספת" copies are left out) ----
+    const savCache = new Map();
+    function savTripRow(d, id, open, today) {
+      const sp = tripSpanOf(d);
+      return withTrip(d, () => {
+        const row = { id, open, title: tripTitle(), flag: rateOf(curCode()).flag || '🌍', cur: curCode(), start: sp.start || '', end: sp.end || '',
+          openEnd: !!sp.openEnd, planned: !!sp.planned, allow: appData.settings.dailyBudget || null };
+        let actual = 0; appData.expenses.forEach(e => { actual += expIls(e, myAmt(e)); });
+        row.actual = savRound(actual);
+        row.year = row.start ? +row.start.slice(0, 4) : null;
+        row.days = row.start && row.end && !row.openEnd ? nightsBetween(row.start, row.end) + 1 : 0;
+        row.status = !row.start ? 'nodates' : row.start > today ? 'future' : row.end < today && !row.openEnd ? 'past' : 'now';
+        if (row.status === 'future' || row.status === 'now') {
+          const P = planData();   // what the 🔜 planning card shows: bookings (paid + to pay) and purchases before the trip
+          row.paid = savRound(P.paidIls); row.due = savRound(P.dueIls); row.pre = savRound(P.preIls);
+          row.known = savRound(P.paidIls + P.dueIls + P.preIls);
+        }
+        if (row.status === 'past') {   // the daily average without bookings and hotels, over the trip's days (as 📊 "ממוצע ליום")
+          let daily = 0;
+          appData.expenses.forEach(e => { if (isBookingExp(e)) return; const dt = new Date(e.date); if (isNaN(dt)) return; const k = dateToIso(dt); if (k >= row.start && k <= row.end) daily += expIls(e, myAmt(e)); });
+          row.avg = row.days ? daily / row.days : 0;
+        }
+        return row;
+      });
+    }
+    function savTrips() {
+      const today = dateToIso(new Date()), rows = [], me = tripIdOf();
+      if (keepOpenTrip()) { try { rows.push(savTripRow(appData, me, true, today)); } catch (e) { console.error(e); } }
+      readTrips().forEach(t => {
+        if (t.copy || t.id === me) return;
+        const key = today + '|' + t.json;
+        let r = savCache.get(key);
+        if (!r) {
+          try { r = savTripRow(loadTripData(t.json), t.id, false, today); } catch (e) { return; }   // unreadable row: not part of the pot
+          if (savCache.size > 60) savCache.clear();
+          savCache.set(key, r);
+        }
+        rows.push({ ...r, open: false });
+      });
+      return rows.map(r => savExpected(r, today));
+    }
+    // the expected cost of a trip (₪). future: known + daily × days · now: spent so far + still to pay + daily × days left (today included)
+    // past: what it cost. No dates: not counted.
+    function savExpected(r, today) {
+      const x = { ...r, counted: r.status !== 'nodates', needAllow: false, exp: 0, left: 0 };
+      if (r.status === 'past') x.exp = r.actual;
+      else if (r.status === 'future') {
+        x.exp = r.known + (r.allow && r.days ? r.allow * r.days : 0);
+        x.needAllow = !r.allow && r.days > 0;
+      } else if (r.status === 'now') {
+        x.left = r.days ? nightsBetween(today, r.end) + 1 : 0;
+        x.exp = r.actual + r.due + (r.allow && x.left ? r.allow * x.left : 0);
+        x.needAllow = !r.allow && x.left > 0;
+      }
+      x.exp = savRound(x.exp);
+      return x;
+    }
+    // the suggestion: the daily average (no bookings) of the latest trip that ended, preferring one in the same currency
+    function savSuggest(row, rows) {
+      const past = rows.filter(t => t.status === 'past' && t.avg > 0).sort((a, b) => a.end < b.end ? 1 : a.end > b.end ? -1 : 0);
+      const pick = past.find(t => row && t.cur === row.cur) || past[0];
+      return pick ? { ils: Math.round(pick.avg), title: pick.title } : null;
+    }
+    // the year shown: the one picked (this year or later), else the year of the next trip, else this year
+    function savDefaultYear(rows) {
+      const today = dateToIso(new Date());
+      const next = rows.filter(t => t.status === 'future').sort((a, b) => a.start < b.start ? -1 : 1)[0];
+      return next ? next.year : +today.slice(0, 4);
+    }
+    function savYear(rows, s = savRead()) {
+      const cy = new Date().getFullYear();
+      return s.year && s.year >= cy ? s.year : savDefaultYear(rows);
+    }
+    // goal, balance and what is still needed per month. Goal date (v76) = the departure of the LAST trip of the year (the latest
+    // start among the year's trips with dates) while it is still ahead; once every trip of the year has started: 31/12 of that year.
+    // Months = the 15ths still ahead until the goal date:
+    // this month counts while it has no deposit yet; each later month counts when its 15th is on or before the goal date.
+    function savPlan(year, rows, s = savRead()) {
+      const today = dateToIso(new Date());
+      const trips = rows.filter(t => t.year === year).sort((a, b) => a.start < b.start ? -1 : 1);
+      const counted = trips.filter(t => t.counted);
+      const goal = savRound(counted.reduce((t, x) => t + x.exp, 0));
+      const balance = savBalance(s);
+      const lastOut = counted.map(t => t.start).sort().pop();   // v76: the last departure of the year
+      const byTrip = !!lastOut && lastOut > today;
+      const deadline = byTrip ? lastOut : `${year}-12-31`;
+      const missing = savRound(Math.max(0, goal - balance));
+      const ym = today.slice(0, 7);
+      const depositedNow = s.entries.some(e => e.type === 'deposit' && e.date.slice(0, 7) === ym);
+      let months = 0;
+      if (deadline >= today) {
+        if (!depositedNow) months++;
+        let y = +today.slice(0, 4), m = +today.slice(5, 7);
+        for (let i = 0; i < 600; i++) {
+          m++; if (m > 12) { m = 1; y++; }
+          if (`${y}-${String(m).padStart(2, '0')}-15` > deadline) break;
+          months++;
+        }
+      }
+      months = Math.max(1, months);
+      const pct = goal > 0 ? Math.max(0, Math.min(100, Math.floor(balance / goal * 100))) : 0;
+      return { year, trips, goal, balance, deadline, byTrip, missing, months, perMonth: missing > 0 ? Math.ceil(missing / months) : 0, pct,
+        noDates: rows.filter(t => t.status === 'nodates'), needAllow: counted.filter(t => t.needAllow).length };
+    }
+
+    // ---- the screen ----
+    let savFrom = 'home';
+    const savingsOpen = () => { const el = document.getElementById('screen-savings'); return !!el && el.classList.contains('active'); };
+    function openSavings(opts = {}) {
+      document.querySelectorAll('body > .overlay').forEach(o => o.remove());   // e.g. the trip list it was opened from
+      if (!savingsOpen()) { const a = document.querySelector('.screen.active'); savFrom = a ? a.id.replace(/^screen-/, '') : 'home'; }
+      document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('screen-savings').classList.add('active');
+      renderSavings();
+      document.getElementById('scroll-area').scrollTop = 0; hideTip(); updateScrollHints();
+      syncBackGuard();
+      if (opts.deposit) savEntryDialog({ type: 'deposit', amount: opts.amount });
+    }
+    function closeSavings() {
+      const id = savFrom !== 'savings' && document.getElementById('nav-' + savFrom) ? savFrom : 'home';
+      switchTab(id, document.getElementById('nav-' + id));
+    }
+    function savSetYear(v) {
+      const s = savRead(), y = parseInt(v, 10);
+      if (!(y >= 2000 && y <= 2100)) return;
+      s.year = y; savWrite(s); renderSavings();
+    }
+    function renderSavings() {
+      const box = document.getElementById('savings-root');
+      if (!box) return;
+      const s = savRead(), rows = savTrips(), year = savYear(rows, s), P = savPlan(year, rows, s);
+      const ils = v => escapeHtml(ilsStr(v, 0)), num = v => `<bdi>${v}</bdi>`;
+      const cy = new Date().getFullYear();
+      const years = [...new Set(rows.filter(t => t.year).map(t => t.year).concat([cy, cy + 1, year]))].sort();
+      const dl = P.deadline, dlText = ltr(ddmm(dl) + '/' + dl.slice(0, 4));
+      let status;
+      if (P.goal <= 0) status = `<div class="sv-status ok">אין עדיין עלות צפויה לטיולים של ${year}<small>הוסיפו טיול עם תאריכים (🧳 טיול חדש) או הזמנות, והיעד יחושב לבד.</small></div>`;
+      else if (P.missing <= 0) status = `<div class="sv-status ok">✅ בקצב · יש בקופה מספיק ליעד של ${year}</div>`;
+      else status = `<div class="sv-status need">חסר ${ils(P.missing)}<br>כדי להגיע ליעד עד ${dlText}: ${ils(P.perMonth)} לחודש` +
+        `<small>${P.months === 1 ? 'הפקדה אחת' : `${num(P.months)} הפקדות חודשיות`} (ב-15 לחודש)${P.byTrip ? ' · עד היציאה לטיול האחרון של השנה' : ''}</small></div>`;
+      let h = `<div class="card">
+        <div class="sv-top"><h2>🐷 קופת טיולים</h2><button type="button" class="sv-back" onclick="closeSavings()">→ חזרה</button></div>
+        <div class="sv-top" style="margin-bottom:10px"><label for="sv-year" style="font-size:0.85rem;font-weight:600">היעד לשנה</label>
+          <select id="sv-year" class="text-input sv-year" onchange="savSetYear(this.value)">${years.map(y => `<option value="${y}"${y === year ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
+        <div class="sv-nums"><div><small>נחסך</small><b id="sv-balance">${ils(P.balance)}</b></div><div><small>יעד ${year}</small><b id="sv-goal">${ils(P.goal)}</b></div></div>
+        <div class="sv-bar" role="progressbar" aria-label="התקדמות ליעד" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${P.pct}"><span style="width:${P.pct}%"></span></div>
+        <div class="sv-pct" id="sv-pct">${num(P.pct + '%')} מהיעד</div>
+        <div id="sv-status">${status}</div>
+        <div class="sv-acts"><button type="button" class="primary-btn" id="sv-dep" onclick="savEntryDialog({type:'deposit'})">➕ הפקדה</button><button type="button" class="primary-btn btn-secondary" id="sv-wd" onclick="savEntryDialog({type:'withdraw'})">➖ משיכה</button></div>
+      </div>`;
+      // the trips of the year
+      const tripRow = t => {
+        const dates = t.start ? (t.openEnd ? 'מ-' + ltr(ddmm(t.start)) + ' ' + t.start.slice(0, 4) : spanLabel(t.start, t.end)) + (t.days ? ` · ${t.days} ימים` : '') : '';
+        let calc = '';
+        const allowBtn = `<button type="button" class="sv-mini" data-id="${escapeHtml(t.id)}" onclick="savAllowDialog(this.dataset.id)">➕ תקציב יומי</button>`;
+        const editBtn = `<button type="button" class="sv-edit" data-id="${escapeHtml(t.id)}" onclick="savAllowDialog(this.dataset.id)" aria-label="שנה תקציב יומי של ${escapeHtml(t.title)}">✏️</button>`;
+        if (t.status === 'nodates') calc = `<div class="sv-calc"><span class="sv-parts">אין תאריכים · לא נכלל ביעד</span></div>`;
+        else if (t.status === 'past') calc = `<div class="sv-calc"><span class="sv-parts">הסתיים · עלה בפועל</span><b class="sv-exp">${ils(t.exp)}</b></div>`;
+        else if (t.status === 'future') {
+          const parts = [`ידוע ${ils(t.known)}`];
+          if (t.allow && t.days) parts.push(`יומי ${ils(t.allow)} × ${num(t.days)} ימים${editBtn}`);
+          else if (!t.days) parts.push('אין תאריך חזרה: בלי תקציב יומי');
+          calc = `<div class="sv-calc"><span class="sv-parts">${parts.join(' · ')}</span><b class="sv-exp">צפוי ${ils(t.exp)}</b></div>${t.needAllow ? allowBtn : ''}`;
+        } else {
+          const parts = [`עד היום ${ils(t.actual)}`];
+          if (t.due) parts.push(`לתשלום ${ils(t.due)}`);
+          if (t.allow && t.left) parts.push(`יומי ${ils(t.allow)} × ${num(t.left)} ימים שנותרו${editBtn}`);
+          calc = `<div class="sv-calc"><span class="sv-parts">${parts.join(' · ')}</span><b class="sv-exp">צפוי ${ils(t.exp)}</b></div>${t.needAllow ? allowBtn : ''}`;
+        }
+        return `<div class="sv-trip" data-trip="${escapeHtml(t.id)}"><div class="sv-tn"><span aria-hidden="true">${escapeHtml(t.flag)}</span><b>${escapeHtml(t.title)}</b>${t.open ? '<span class="trip-badge">פתוח עכשיו</span>' : ''}${t.status === 'now' ? '<span class="trip-badge other">עכשיו</span>' : ''}</div>` +
+          (dates ? `<div class="sv-ts">${dates}${t.planned ? ' (מתוכנן)' : ''}</div>` : '') + calc + '</div>';
+      };
+      const list = P.trips.concat(P.noDates);
+      h += `<div class="card" id="sv-trips"><div class="card-title"><span>✈️ הטיולים של ${year}</span></div>` +
+        (list.length ? list.map(tripRow).join('') : `<p class="sv-note">אין טיולים שמתחילים ב-${year}. טיול חדש (🧳 הטיולים שלי ← טיול חדש) עם תאריכים יופיע כאן.</p>`) +
+        `<p class="sv-note">צפוי = ידוע (הזמנות, טיסות, מלונות כולל ממתינים, קניות לפני הטיול) + תקציב יומי × ימים. טיול שהסתיים: מה שעלה בפועל.` +
+        `${P.needAllow ? ` ${P.needAllow === 1 ? 'לטיול אחד' : `ל-${P.needAllow} טיולים`} עוד אין תקציב יומי, ולכן היעד חלקי.` : ''}${P.noDates.length ? ' טיול בלי תאריכים לא נכלל ביעד.' : ''}</p></div>`;
+      const chart = savChartHtml(s, P);
+      if (chart) h += `<div class="card"><div class="card-title"><span>📈 הקופה מול היעד</span></div>${chart}</div>`;
+      h += `<div class="card" id="sv-list"><div class="card-title"><span>📒 הפקדות ומשיכות</span></div>${savListHtml(s)}</div>`;
+      box.innerHTML = h;
+    }
+    function savListHtml(s) {
+      if (!s.entries.length) return '<p class="sv-note">עוד אין הפקדות. "➕ הפקדה" למעלה מוסיף את הראשונה.</p>';
+      const byMonth = {};
+      s.entries.slice().sort((a, b) => a.date !== b.date ? (a.date < b.date ? 1 : -1) : (a.upd || '') < (b.upd || '') ? 1 : -1)
+        .forEach(e => (byMonth[e.date.slice(0, 7)] = byMonth[e.date.slice(0, 7)] || []).push(e));
+      return Object.keys(byMonth).sort().reverse().map(k => {
+        const l = byMonth[k], net = l.reduce((t, e) => t + (e.type === 'withdraw' ? -e.amount : e.amount), 0);
+        return `<div class="sv-month"><span>${HE_MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}</span><bdi>${escapeHtml((net > 0 ? '+' : '') + ilsRaw(net, 0))}</bdi></div>` +
+          l.map(e => `<div class="sv-row" data-entry="${escapeHtml(e.id)}"><span class="sv-rd">${ltr(ddmm(e.date))}</span><span class="sv-rn">${escapeHtml(e.note || (e.type === 'withdraw' ? 'משיכה' : 'הפקדה'))}</span>` +
+            `<span class="sv-ra ${e.type === 'withdraw' ? 'wd' : 'dep'}">${ltr((e.type === 'withdraw' ? '−' : '+') + ilsRaw(e.amount, e.amount % 1 ? 2 : 0))}</span>` +
+            `<button type="button" data-id="${escapeHtml(e.id)}" onclick="savEditEntry(this.dataset.id)" aria-label="ערוך">✏️</button>` +
+            `<button type="button" data-id="${escapeHtml(e.id)}" onclick="savDeleteEntry(this.dataset.id)" aria-label="מחק">🗑️</button></div>`).join('');
+      }).join('');
+    }
+    // cumulative balance at the end of each month vs a straight line from 0 to the goal at the goal date
+    function savChartHtml(s, P) {
+      if (!s.entries.length) return '';
+      const mk = iso => +iso.slice(0, 4) * 12 + (+iso.slice(5, 7) - 1);
+      const today = dateToIso(new Date()), first = s.entries.map(e => e.date).sort()[0];
+      let a = mk(first), nowM = mk(today), b = Math.max(nowM, P.goal > 0 ? mk(P.deadline) : nowM);
+      if (b - a > 35) a = b - 35;
+      if (b === a) b = a + 1;
+      const label = m => `${String(m % 12 + 1).padStart(2, '0')}/${String(Math.floor(m / 12)).slice(2)}`;
+      const pts = [];
+      for (let m = a; m <= Math.min(nowM, b); m++) {
+        const endIso = dateToIso(new Date(Math.floor(m / 12), m % 12 + 1, 0, 12));
+        pts.push([m, s.entries.filter(e => e.date <= endIso).reduce((t, e) => t + (e.type === 'withdraw' ? -e.amount : e.amount), 0)]);
+      }
+      const top = Math.max(P.goal, ...pts.map(p => p[1]), 1) * 1.08, bot = Math.min(0, ...pts.map(p => p[1]));
+      const W = 320, H = 150, L = 8, R = 52, T = 12, B = 22;
+      const x = m => L + (m - a) / (b - a) * (W - L - R), y = v => T + (top - v) / (top - bot) * (H - T - B);
+      const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+      const last = pts[pts.length - 1];
+      const aria = `גרף: יתרת הקופה בסוף כל חודש מול קו ישר ליעד. היום ${ilsRaw(P.balance, 0)}${P.goal > 0 ? `, יעד ${ilsRaw(P.goal, 0)} עד ${ddmm(P.deadline)}/${P.deadline.slice(0, 4)}` : ''}`;
+      let svg = `<svg class="sv-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(aria)}">` +
+        `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--card-border)" stroke-width="1"/>`;
+      if (P.goal > 0) svg += `<line x1="${x(a).toFixed(1)}" y1="${y(0).toFixed(1)}" x2="${x(mk(P.deadline)).toFixed(1)}" y2="${y(P.goal).toFixed(1)}" stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="5 4"/>` +
+        `<text x="${(x(mk(P.deadline)) + 4).toFixed(1)}" y="${(y(P.goal) + 4).toFixed(1)}">${escapeHtml(ilsRaw(P.goal, 0))}</text>`;
+      svg += `<path d="${line}" fill="none" stroke="var(--primary-text)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
+        pts.map(p => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4" fill="var(--primary-text)" stroke="var(--card-bg)" stroke-width="2"><title>${label(p[0])}: ${escapeHtml(ilsRaw(p[1], 0))}</title></circle>`).join('') +
+        `<text x="${(x(last[0]) + 6).toFixed(1)}" y="${(y(last[1]) - 6).toFixed(1)}">${escapeHtml(ilsRaw(last[1], 0))}</text>` +
+        `<text x="${L}" y="${H - 6}">${label(a)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${label(b)}</text></svg>`;
+      return svg + `<div class="sv-legend"><span><i></i>בקופה</span>${P.goal > 0 ? '<span><i class="tgt"></i>קצב ליעד</span>' : ''}</div>`;
+    }
+
+    // ---- deposit / withdraw / edit ----
+    function savEntryDialog({ type = 'deposit', amount = null, entry = null } = {}) {
+      let t = entry ? entry.type : type;
+      const today = dateToIso(new Date());
+      const ov = openDialog(`
+        <h3 data-el="title"></h3>
+        <div class="sv-type" role="group" aria-label="סוג"><button type="button" data-t="deposit">➕ הפקדה</button><button type="button" data-t="withdraw">➖ משיכה</button></div>
+        <label class="sv-lbl" for="sv-amt">סכום (₪)</label>
+        <input type="number" id="sv-amt" class="text-input" inputmode="decimal" step="any" min="0" style="direction:ltr; text-align:center; font-weight:700;" placeholder="₪" value="${entry ? escapeHtml(entry.amount) : amount ? escapeHtml(amount) : ''}">
+        <label class="sv-lbl" for="sv-date">תאריך</label>
+        <input type="date" id="sv-date" class="text-input" value="${escapeHtml(entry ? entry.date : today)}">
+        <label class="sv-lbl" for="sv-note">הערה (לא חובה)</label>
+        <input type="text" id="sv-note" class="text-input" maxlength="80" value="${entry ? escapeHtml(entry.note) : ''}">
+        <div class="sv-err" data-el="err" role="alert"></div>
+        <div class="dialog-actions"><button class="primary-btn btn-secondary" data-act="cancel">ביטול</button><button class="primary-btn" data-act="ok">שמור</button></div>`);
+      const paint = () => {
+        ov.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+        ov.querySelector('[data-el=title]').textContent = (entry ? '✏️ עריכת ' : '') + (t === 'withdraw' ? (entry ? 'משיכה' : '➖ משיכה מהקופה') : (entry ? 'הפקדה' : '➕ הפקדה לקופה'));
+      };
+      ov.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { t = b.dataset.t; paint(); }; });
+      paint();
+      const err = ov.querySelector('[data-el=err]'), amt = ov.querySelector('#sv-amt'), dt = ov.querySelector('#sv-date'), note = ov.querySelector('#sv-note');
+      ov.querySelector('[data-act=cancel]').onclick = () => ov.remove();
+      ov.querySelector('[data-act=ok]').onclick = () => {
+        const v = savRound(parseFloat(String(amt.value).replace(',', '.')));
+        if (!(v > 0) || v > SAV_MAX) { err.textContent = 'הקלידו סכום גדול מ-0'; amt.focus(); return; }
+        const d = dt.value;
+        if (!ISO_DATE.test(d || '')) { err.textContent = 'בחרו תאריך'; dt.focus(); return; }
+        const s = savRead(), now = new Date().toISOString();
+        const rec = { id: entry ? entry.id : 'sv-' + newId(), date: d, amount: v, type: t, note: note.value.trim().slice(0, 80), upd: now };
+        if (entry) { const i = s.entries.findIndex(x => x.id === entry.id); if (i < 0) s.entries.push(rec); else s.entries[i] = rec; }
+        else s.entries.push(rec);
+        if (!savWrite(s)) { err.textContent = 'אין מספיק מקום במכשיר. לא נשמר.'; return; }
+        ov.remove();
+        renderSavings(); renderSaveBanner(); renderBackupUi();
+        showToast(entry ? '✓ עודכן' : t === 'withdraw' ? `➖ נמשכו ${ilsRaw(v, v % 1 ? 2 : 0)} מהקופה` : `🐷 הופקדו ${ilsRaw(v, v % 1 ? 2 : 0)}`);
+      };
+      if (!entry && !amount) setTimeout(() => { try { amt.focus(); } catch (_) {} }, 50);
+      return ov;
+    }
+    function savEditEntry(id) { const e = savRead().entries.find(x => x.id === id); if (e) savEntryDialog({ entry: e }); }
+    function savDeleteEntry(id) {
+      const e = savRead().entries.find(x => x.id === id); if (!e) return;
+      confirmDialog({ title: e.type === 'withdraw' ? '🗑️ למחוק את המשיכה?' : '🗑️ למחוק את ההפקדה?', danger: true, okLabel: 'מחק',
+        text: `${e.type === 'withdraw' ? 'משיכה' : 'הפקדה'} של ${ilsRaw(e.amount, e.amount % 1 ? 2 : 0)} מ-${ddmm(e.date)}/${e.date.slice(0, 4)}${e.note ? ' (' + e.note + ')' : ''}.`,
+        onOk: () => {
+          const s = savRead();
+          s.entries = s.entries.filter(x => x.id !== id); s.del = s.del.filter(x => x !== id).concat(id).slice(-500);
+          savWrite(s); renderSavings(); renderSaveBanner(); renderBackupUi(); showToast('נמחק');
+        } });
+    }
+
+    // ---- the daily allowance of a trip (open or in the list) ----
+    function savAllowDialog(id) {
+      const rows = savTrips(), row = rows.find(r => r.id === id);
+      if (!row) { showToast('הטיול לא נמצא ברשימה', 'error'); return; }
+      const sug = savSuggest(row, rows), n = row.status === 'now' ? row.left : row.days;
+      const ov = openDialog(`
+        <h3>💰 תקציב יומי · ${escapeHtml(row.title)}</h3>
+        <p style="margin-bottom:8px">כמה אתם מתכננים להוציא ביום, מעבר להזמנות?</p>
+        <p style="font-size:0.8rem; margin-bottom:8px">${n ? `${row.status === 'now' ? `${n} ימים שנותרו` : `${n} ימים`}` : ''}${row.known != null ? ` · ידוע כבר ${escapeHtml(ilsStr(row.known, 0))} (הזמנות, מלונות, קניות לפני הטיול)` : ''}${row.allow ? ` · עכשיו: ${escapeHtml(ilsStr(row.allow, 0))} ליום` : ''}</p>
+        <input type="number" id="sv-allow" class="text-input" inputmode="decimal" step="any" min="0" style="direction:ltr; text-align:center; font-weight:700;" placeholder="₪ ליום" aria-label="₪ ליום">
+        ${sug ? `<button type="button" class="sv-sug" data-act="sug">💡 לפי ${escapeHtml(sug.title)}: ${escapeHtml(ilsStr(sug.ils, 0))} ליום (הממוצע היומי בפועל, בלי הזמנות ומלונות)</button>` : '<p class="sv-note" style="margin:6px 0 0">💡 אין עדיין טיול שהסתיים להשוואה.</p>'}
+        <div class="sv-prev" data-el="prev"></div>
+        <div class="sv-err" data-el="err" role="alert"></div>
+        <div class="dialog-actions">${row.allow ? '<button class="primary-btn btn-secondary" data-act="clear">הסר</button>' : ''}<button class="primary-btn btn-secondary" data-act="cancel">ביטול</button><button class="primary-btn" data-act="ok">שמור</button></div>`);
+      const inp = ov.querySelector('#sv-allow'), prev = ov.querySelector('[data-el=prev]'), err = ov.querySelector('[data-el=err]');
+      const paint = () => {
+        const v = parseFloat(inp.value);
+        const base = row.status === 'now' ? row.actual + (row.due || 0) : row.known;
+        prev.innerHTML = v > 0 && n ? `צפוי: ${escapeHtml(ilsStr(base + v * n, 0))}` : '';
+      };
+      inp.addEventListener('input', paint);
+      if (sug) ov.querySelector('[data-act=sug]').onclick = () => { inp.value = String(sug.ils); paint(); };
+      ov.querySelector('[data-act=cancel]').onclick = () => ov.remove();
+      if (row.allow) ov.querySelector('[data-act=clear]').onclick = () => { if (savSetAllowance(id, null)) { ov.remove(); renderSavings(); } };
+      ov.querySelector('[data-act=ok]').onclick = () => {
+        const v = Math.round(parseFloat(inp.value) * 100) / 100;
+        if (!(v > 0) || v > 1e7) { err.textContent = 'הקלידו סכום ליום (גדול מ-0)'; inp.focus(); return; }
+        if (savSetAllowance(id, v)) { ov.remove(); renderSavings(); renderSaveBanner(); showToast(`💰 ${row.title}: ${ilsRaw(v, 0)} ליום`); }
+        else err.textContent = 'אין מספיק מקום במכשיר. לא נשמר.';
+      };
+      return ov;
+    }
+    // the open trip: saved as usual. A trip in the list: v71's "save to list" pattern (its data swapped in by withTrip and put back
+    // in finally, the list written once); the open trip is not saved, changed or re-rendered.
+    function savSetAllowance(id, v) {
+      const s = savRead();
+      if (!s.used) { s.used = true; savWrite(s); }
+      if (id === tripIdOf()) {
+        appData.settings.dailyBudget = v; saveData(); return true;
+      }
+      const list = readTrips(), t = list.find(x => x.id === id);
+      if (!t) return false;
+      let d;
+      try { d = loadTripData(t.json); if (!d.settings.tripId) d.settings.tripId = t.id; d.settings.dailyBudget = v; }
+      catch (e) { console.error(e); return false; }
+      const entry = tripEntry(d, t.copy ? { copy: true } : undefined);
+      if (!writeTrips(list.map(x => x === t ? entry : x))) return false;
+      renderTripArchive(); renderBackupUi();
+      return true;
+    }
+
+    // ---- home banner: from the 15th, while this month has no deposit ----
+    let saveBannerLater = false;   // "אחר כך": until the app is opened again
+    function saveBannerDue() {
+      const s = savRead(), t = dateToIso(new Date());
+      if (!s.remind || +t.slice(8, 10) < 15 || !savInUse(s)) return false;
+      return !s.entries.some(e => e.type === 'deposit' && e.date.slice(0, 7) === t.slice(0, 7));
+    }
+    function renderSaveBanner() {
+      const el = document.getElementById('save-banner');
+      if (!el) return;
+      const sb = document.getElementById('start-trip-banner');
+      const show = !saveBannerLater && !(sb && !sb.hidden) && saveBannerDue();   // one question at a time: "✈️ לעבור לטיול?" first
+      el.hidden = !show;
+      el.innerHTML = show ? `<span class="svb-t">🐷 הגיע הזמן להפקיד לקופת הטיולים</span><span class="svb-acts"><button type="button" class="svb-go" onclick="openSavings({deposit:true})">➕ הפקדה</button><button type="button" onclick="saveBannerLaterTap()">אחר כך</button></span>` : '';
+    }
+    function saveBannerLaterTap() { saveBannerLater = true; renderSaveBanner(); }
+    function setSaveRemind(on) { const s = savRead(); s.remind = !!on; savWrite(s); renderSaveBanner(); renderBackupUi(); }
+    function renderSaveSettings() { const c = document.getElementById('setting-save-remind'); if (c) c.checked = savRead().remind; }
+
+    // ---- backup: inside "allTrips" (older versions ignore it). Import merges by id ----
+    function savForBackup() {
+      if (!savHasStore()) return null;
+      const s = savRead();
+      return { v: 1, entries: s.entries, del: s.del, year: s.year, remind: s.remind, ...(s.used ? { used: true } : {}) };
+    }
+    // a new entry is added; the same id with other content: the later edit wins (same edit time: both kept, the file's with a new id);
+    // an entry deleted on this device does not come back. The reminder and the year are the device's (the file's on a new device).
+    function savMergeImport(fs) {
+      if (!fs || typeof fs !== 'object' || !Array.isArray(fs.entries)) return null;
+      const had = savHasStore(), s = savRead(), inc = savNorm(fs), del = new Set(s.del);
+      const res = { added: 0, updated: 0, both: 0 };
+      inc.entries.forEach(f => {
+        if (del.has(f.id)) return;
+        const i = s.entries.findIndex(x => x.id === f.id);
+        if (i < 0) { s.entries.push(f); res.added++; return; }
+        const d = s.entries[i], same = ['date', 'amount', 'type', 'note'].every(k => d[k] === f[k]);
+        if (same) return;
+        if ((f.upd || '') > (d.upd || '')) { s.entries[i] = f; res.updated++; }
+        else if ((f.upd || '') === (d.upd || '')) { s.entries.push({ ...f, id: 'sv-' + newId() }); res.both++; }
+      });
+      if (!had) { s.remind = inc.remind; s.year = inc.year; }
+      if (inc.used) s.used = true;
+      return savWrite(s) ? res : null;
+    }
+
+    // ---- link: …/Yudale/#save opens the pot with the deposit dialog; #save=1500 fills the amount (saving is still a tap) ----
+    function saveLinkFromUrl(url) {
+      const m = /#save(?:=([^#]*))?$/.exec(url || '');
+      if (!m) return undefined;
+      if (m[1] == null || m[1] === '') return { amount: null };
+      let v = '';
+      try { v = decodeURIComponent(m[1]).replace(/[\s,₪]/g, ''); } catch (_) { return { bad: true }; }
+      if (!/^\d+(\.\d{1,2})?$/.test(v) || !(+v > 0) || +v > SAV_MAX) return { bad: true };
+      return { amount: +v };
+    }
+    function handleSaveLink(url) {
+      const x = saveLinkFromUrl(url);
+      if (x === undefined) return false;
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {}   // a reload must not open it again
+      openSavings({ deposit: true, amount: x.bad ? null : x.amount });
+      if (x.bad) showToast('⚠️ הסכום בקישור לא תקין. הקלידו אותו ידנית.', 'warn');
+      return true;
+    }
+
     // ---------- UI utilities ----------
     function openDialog(innerHtml) {
       document.querySelectorAll('body > .overlay').forEach(o => o.remove());   // only one dialog at a time
@@ -7713,6 +8239,7 @@ ${opts && opts.exec ? '' : creditSec}
       const ov = [...document.querySelectorAll('body > .overlay')].pop();
       if (ov) ov.remove();
       else if (suicaPanelOpen()) document.getElementById('suica-load-panel').style.display = 'none';
+      else if (savingsOpen()) closeSavings();   // v75: back to the tab it was opened from
       else if (!onHome()) switchTab('home', document.getElementById('nav-home'));
       else if (Date.now() - exitHintAt > 3000) { exitHintAt = Date.now(); showToast('לחצו שוב חזרה כדי לצאת'); }   // leftover entry: the next Back exits
       hideTip();
@@ -7905,7 +8432,7 @@ ${opts && opts.exec ? '' : creditSec}
       const tab = updSS.get(UPD_TAB); updSS.del(UPD_TAB);
       if (tab && tab !== 'home' && document.getElementById('screen-' + tab) && document.getElementById('nav-' + tab)) {
         try { switchTab(tab, document.getElementById('nav-' + tab)); } catch (_) {}
-      }
+      } else if (tab === 'savings' && !savingsOpen()) { try { openSavings(); } catch (_) {} }   // v75: the pot has no tab of its own
       if (updRunning && +updSS.get(UPD_TRY) <= updRunning) updSS.del(UPD_TRY);
       if (!updEnabled()) return;
       setTimeout(() => updCheck('resume'), 2000);
@@ -8129,10 +8656,11 @@ ${opts && opts.exec ? '' : creditSec}
       return iso === t ? '' : iso === addDaysIso(t, -1) ? 'אתמול' : ddmm(iso);
     }
     function initExpLink() {
-      try { handleExpLink(location.href); } catch (_) {}   // without a link (normal use) this does nothing
-      window.addEventListener('hashchange', () => { try { handleExpLink(location.href); } catch (_) {} });     // app already open, same page
+      const onLink = url => { try { if (!handleSaveLink(url)) handleExpLink(url); } catch (_) {} };   // v75: #save / #save=<₪> first
+      onLink(location.href);   // without a link (normal use) this does nothing
+      window.addEventListener('hashchange', () => onLink(location.href));     // app already open, same page
       try {   // installed app reopened by the link (Chrome's launch queue)
-        if ('launchQueue' in window) window.launchQueue.setConsumer(p => { try { if (p && p.targetURL) handleExpLink(p.targetURL); } catch (_) {} });
+        if ('launchQueue' in window) window.launchQueue.setConsumer(p => { if (p && p.targetURL) onLink(p.targetURL); });
       } catch (_) {}
     }
 
