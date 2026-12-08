@@ -226,6 +226,7 @@
     .res-date small { display: block; font-size: 0.68rem; font-weight: 600; opacity: 0.85; }
     .res-name { flex: 1; font-size: 0.95rem; font-weight: 600; word-break: break-word; }
     .res-row.past { opacity: 0.55; }
+    .res-row.res-tied { border-top-style: dashed; }   /* v74: a later leg of the same order */
     .res-row.today .res-date { background: var(--accent-green); color: #fff; }
     .res-row button { background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 6px; }
     .conv-result { text-align: center; padding: 14px 8px; border-radius: 14px; background: var(--nav-active-bg); border: 1px solid var(--primary); margin: 4px 0 12px; }
@@ -1228,7 +1229,7 @@
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
       </div>
       <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 73 · 07/12/2026 · b04e3d</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 74 · 07/12/2026 · aacf5f</span></div>
     </div>
 
   </div>
@@ -3935,7 +3936,7 @@
       }
       if (D.bookings.length) {
         const bs = D.bookings.reduce((t, x) => t + x.ils, 0);
-        h += `<div class="dl-prepaid-note"><span aria-hidden="true">🔒</span><span><b>${num(ils(bs))}</b> הזמנות (${D.bookings.length}: מלונות, טיסות, רכב, כרטיסים) · מוצגות בשורה אפורה, לא בפסים ולא בממוצע</span></div>`;
+        h += `<div class="dl-prepaid-note"><span aria-hidden="true">🔒</span><span><b>${num(ils(bs))}</b> הזמנות (${new Set(D.bookings.map(x => expOrderKey(x.e))).size}: מלונות, טיסות, רכב, כרטיסים) · מוצגות בשורה אפורה, לא בפסים ולא בממוצע</span></div>`;
       }
       h += `<div class="dl-budget"><span>${budget ? `תקציב יומי: <b>${num(ils(budget))}</b>` : 'אין תקציב יומי'}</span><button type="button" data-act="budget">${budget ? '✏️ שנה' : '➕ הגדר תקציב'}</button></div>`;
       if (D.total > 0) h += `<div class="dl-legend">${SUMMARY_CATS.filter(c => c !== EXTRA_CAT || D.days.some(x => x.cat[c])).map(c => `<span><i class="dl-dot" style="background:${cv(c)}"></i>${c}</span>`).join('')}${budget && budget < scale ? '<span><i class="dl-budget-key"></i>תקציב</span>' : ''}</div>`;
@@ -3943,7 +3944,7 @@
       const futItems = D.future.filter(f => f.items.length);
       if (D.future.length) {
         const fb = futItems.reduce((t, f) => t + f.items.filter(x => x.booking).reduce((a, x) => a + x.ils, 0), 0);
-        const nb = futItems.reduce((t, f) => t + f.items.filter(x => x.booking).length, 0), isOpen = dayListOpen.has('future');
+        const nb = new Set([].concat(...futItems.map(f => f.items.filter(x => x.booking).map(x => expOrderKey(x.e))))).size, isOpen = dayListOpen.has('future');
         h += `<li class="dl-item dl-group${isOpen ? ' dl-open' : ''}"><button type="button" class="dl-row" data-key="future" aria-expanded="${isOpen}">` +
           `<span class="dl-gicon" aria-hidden="true">🗓️</span><span class="dl-gtxt"><b>${D.future.length === 1 ? 'עוד יום אחד בטיול' : `עוד ${num(D.future.length)} ימים בטיול`}</b><small>${nb ? heN(nb, 'הזמנה אחת ששולמה', 'הזמנות ששולמו') : 'אין הזמנות ששולמו'}</small></span>` +
           `<span class="dl-amt">${fb ? num(ils(fb)) : ''}</span>${chev}</button>` +
@@ -4499,7 +4500,57 @@
       saveData();
       showMsg('res-msg', `"${name}" נוספה לרשימה`);
     }
+    // v74: a leg of an order (round trip, same confirmation) asks: the whole order, or only this leg
     function removeReservation(id) {
+      const r = appData.reservations.find(x => x.id === id);
+      if (!r) return;
+      const legs = orderOf(r).slice().sort((a, b) => (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1);
+      if (legs.length < 2) return removeOneReservation(id);
+      const expOf = x => appData.expenses.find(e => e.resId === x.id);
+      const label = x => `${x.flightNumber || x.name} (${reservationDateLabel(x.date).top})`;
+      // only this leg: the order's payment stays with the order (moves to a leg left), so deleting a cancelled outbound loses no charge
+      const mine = expOf(r), heir = legs.find(x => x !== r && !expOf(x) && !x.price);
+      const moves = !!heir && !!(mine || r.price);
+      const allExp = legs.map(expOf).filter(Boolean);
+      const gone = allExp.filter(e => !e.linkedByUser), kept = allExp.filter(e => e.linkedByUser);
+      const onlyTxt = moves ? `התשלום (${money(mine ? mine.amount : r.price, mine ? mine.currency : r.currency)}) יעבור ל-${heir.flightNumber || heir.name}.`
+        : mine && mine.linkedByUser ? `ההוצאה "${mine.note || mine.category}" שקישרתם אליה תישאר ברשימת ההוצאות.`
+        : mine ? `ההוצאה של ${money(mine.amount, mine.currency)} שנרשמה עבורו תימחק מהסיכום.` : '';
+      const allTxt = [gone.length ? `${gone.length > 1 ? 'ההוצאות' : 'ההוצאה'} של ${gone.map(e => money(e.amount, e.currency)).join(' + ')} ${gone.length > 1 ? 'יימחקו' : 'תימחק'} מהסיכום.` : '',
+        kept.length ? `${kept.length > 1 ? 'ההוצאות שקישרתם' : `ההוצאה "${kept[0].note || kept[0].category}" שקישרתם`} ${kept.length > 1 ? 'יישארו' : 'תישאר'} ברשימת ההוצאות.` : ''].filter(Boolean).join(' ');
+      const conf = (r.confirmation || '').trim();
+      const ov = openDialog(`
+        <h3 style="color:var(--accent-red);">מחיקת הזמנה</h3>
+        <p>${escapeHtml(`${r.name} שייך להזמנה ${conf}, עם ${legs.length} קטעים: ${legs.map(label).join(', ')}.`)}</p>
+        <p style="font-size:0.85rem;"><b>רק ${escapeHtml(label(r))}</b>${onlyTxt ? ': ' + escapeHtml(onlyTxt) : ''}<br><b>כל ההזמנה</b>${allTxt ? ': ' + escapeHtml(allTxt) : ''}</p>
+        <div class="guard-acts">
+          <button class="primary-btn btn-danger" data-act="all">🗑️ מחק את כל ההזמנה (${legs.length} קטעים)</button>
+          <button class="primary-btn btn-secondary" data-act="one">רק ${escapeHtml(r.flightNumber || r.name)}</button>
+          <button class="primary-btn btn-secondary" data-act="cancel">ביטול</button>
+        </div>`);
+      ov.querySelector('[data-act=cancel]').onclick = () => ov.remove();
+      ov.querySelector('[data-act=one]').onclick = () => {
+        if (mine && !mine.linkedByUser && !moves && deleteLocked(mine)) { ov.remove(); return; }
+        ov.remove();
+        if (moves) {   // the order's charge (or its price to pay) goes to the leg that stays
+          if (mine) mine.resId = heir.id;
+          ['price', 'currency', 'chargeDate'].forEach(k => { if (r[k] != null && r[k] !== '') heir[k] = r[k]; });
+        } else if (mine && mine.linkedByUser) { delete mine.resId; delete mine.linkedByUser; }
+        else if (mine && !removeExpenseRecord(mine) && appData.expenses.includes(mine)) { deleteLocked(mine); return; }
+        appData.reservations = appData.reservations.filter(x => x.id !== r.id);
+        saveData();
+      };
+      ov.querySelector('[data-act=all]').onclick = () => {
+        if (gone.some(e => deleteLocked(e))) { ov.remove(); return; }
+        ov.remove();
+        kept.forEach(e => { delete e.resId; delete e.linkedByUser; });
+        for (const e of gone) if (!removeExpenseRecord(e) && appData.expenses.includes(e)) { deleteLocked(e); saveData(); return; }
+        const ids = new Set(legs.map(x => x.id));
+        appData.reservations = appData.reservations.filter(x => !ids.has(x.id));
+        saveData();
+      };
+    }
+    function removeOneReservation(id) {
       const r = appData.reservations.find(x => x.id === id);
       if (!r) return;
       const exp = appData.expenses.find(e => e.resId === id);
@@ -4524,20 +4575,29 @@
       if (!listEl) return;
       const list = appData.reservations.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 :
         (a.time || '') < (b.time || '') ? -1 : (a.time || '') > (b.time || '') ? 1 : a.name.localeCompare(b.name, 'he'));
-      document.getElementById('res-count-title').textContent = `רשימת הזמנות${list.length ? ' (' + list.length + ')' : ''}`;
+      document.getElementById('res-count-title').textContent = `רשימת הזמנות${list.length ? ' (' + resCountText(list) + ')' : ''}`;
       if (!list.length) { listEl.innerHTML = '<div style="text-align:center; color:var(--text-muted); font-size:0.85rem; padding:16px;">אין הזמנות עדיין.</div>'; return; }
-      const today = dateToIso(new Date());
+      const today = dateToIso(new Date()), firstOf = new Map();   // v74: the later legs of one order point back to its first row
       listEl.innerHTML = list.map(r => {
-        const l = reservationDateLabel(r.date);
-        return `<div class="res-row${r.date < today ? ' past' : r.date === today ? ' today' : ''}">
+        const l = reservationDateLabel(r.date), k = orderKey(r), first = firstOf.get(k);
+        if (!first) firstOf.set(k, r);
+        const tied = !!first;
+        return `<div class="res-row${r.date < today ? ' past' : r.date === today ? ' today' : ''}${tied ? ' res-tied' : ''}">
           <div class="res-date">${escapeHtml(l.top)}<small>${r.date === today ? 'היום' : escapeHtml(l.day)}</small></div>
-          <div class="res-name">${escapeHtml(resIcon(r) + r.name)}${resSubHtml(r)}</div>
+          <div class="res-name">${escapeHtml(resIcon(r) + r.name)}${resSubHtml(r, tied ? { tied: true, first: first.flightNumber || first.name } : null)}</div>
           <button data-id="${escapeHtml(r.id)}" onclick="editReservation(this.dataset.id)" aria-label="ערוך הזמנה" title="עריכה">✏️</button>
           <button data-id="${escapeHtml(r.id)}" onclick="removeReservation(this.dataset.id)" aria-label="מחק הזמנה" title="מחיקת ההזמנה">🗑️</button>
         </div>`;
       }).join('');
     }
 
+    // "3" when every row is its own order; "הזמנה אחת · 2 קטעים" when legs of one ticket share an order
+    function resCountText(list) {
+      const n = orderCount(list);
+      if (n === list.length) return String(n);
+      const legs = orderGroups(list).filter(g => g.length > 1).every(g => g.every(x => x.kind === 'flight'));
+      return `${heN(n, 'הזמנה אחת', 'הזמנות')} · ${list.length} ${legs ? 'קטעים' : 'פריטים'}`;
+    }
     function resIcon(r) {
       if (r.kind === 'car') return '🚗 ';
       if (r.kind === 'activity') return (ACT_ICON[r.category] || '🎟️') + ' ';
@@ -4558,7 +4618,25 @@
     }
     // A flight ticket covers all its legs (same confirmation code): the booking date belongs to the ticket,
     // and the charge usually sits on one leg (e.g. LY92 "included in LY91").
-    const ticketLegs = r => r.kind === 'flight' && r.confirmation ? appData.reservations.filter(o => o.kind === 'flight' && o.confirmation === r.confirmation) : [r];
+    const ticketLegs = r => r.kind === 'flight' && confKey(r) ? appData.reservations.filter(o => o.kind === 'flight' && confKey(o) === confKey(r)) : [r];
+    // v74: an "order" = the bookings that share one confirmation code (case and spaces ignored): a round trip is one order of two legs,
+    // whose price sits on one leg ("המחיר כלול בכרטיס של…"). Without a code each booking is its own order; every hotel is one order.
+    function confKey(r) { return r && typeof r.confirmation === 'string' ? r.confirmation.replace(/\s+/g, '').toUpperCase() : ''; }
+    function orderKey(r) { return confKey(r) ? 'c:' + confKey(r) : 'r:' + r.id; }
+    function orderGroups(list) {   // [[booking, …], …] in the list's order; a group's legs stay in that order
+      const m = new Map();
+      (list || []).forEach(r => { if (!r) return; const k = orderKey(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+      return [...m.values()];
+    }
+    const orderCount = list => orderGroups(list).length;
+    const orderOf = r => confKey(r) ? appData.reservations.filter(o => confKey(o) === confKey(r)) : [r];
+    // the order a booking charge belongs to (counted once even when two legs were charged separately)
+    function expOrderKey(e) {
+      const r = e.resId && appData.reservations.find(x => x.id === e.resId);
+      return r ? orderKey(r) : e.hotelId ? 'h:' + e.hotelId : 'e:' + e.id;
+    }
+    // the ticket's paying leg (price or charge) for a leg without a price of its own
+    const ticketPayer = r => r.kind === 'flight' && confKey(r) ? appData.reservations.find(o => o !== r && o.kind === 'flight' && confKey(o) === confKey(r) && (o.price || appData.expenses.some(e => e.resId === o.id))) || null : null;
     function setBookedOn(r, booked) {
       ticketLegs(r).forEach(x => { if (booked) x.bookedOn = booked; else delete x.bookedOn; applyBookedOn(x); });
     }
@@ -4572,8 +4650,9 @@
       });
       return changed;
     }
-    function resSubHtml(r) {
+    function resSubHtml(r, opts) {
       const bits = [], lines = [];
+      if (opts && opts.tied) lines.push(`↩️ חלק מהזמנה ${r.confirmation.trim()}${opts.first && opts.first !== r.name ? ' · עם ' + opts.first : ''}`);
       let links = '';
       if (r.kind === 'flight') {
         if (r.time) bits.push('המראה ' + r.time);
@@ -4597,7 +4676,7 @@
         if (r.time) bits.push('שעה ' + r.time);
         if (r.address) links = navLink(r.address, 'ניווט');
       }
-      if (r.confirmation) bits.push('אישור: ' + r.confirmation);
+      if (r.confirmation && !(opts && opts.tied)) bits.push('אישור: ' + r.confirmation);   // a later leg says it on its "part of order" line
       const charged = appData.expenses.some(e => e.resId === r.id);
       const dup = charged ? resDuplicate(r) : null;
       const le = charged ? appData.expenses.find(e => e.resId === r.id) : null;
@@ -4610,7 +4689,7 @@
       else if (r.price) bits.push('לתשלום: ' + money(r.price, r.currency) + ilsTail(toIls(r.price, r.currency, 'אשראי'), true, r.currency));
       if (!charged && ISO_DATE.test(r.chargeDate || '')) bits.push(chargeDueText(r.chargeDate));   // v73: a scheduled charge
       else if (r.kind === 'flight' && r.confirmation) {
-        const payer = appData.reservations.find(o => o !== r && o.kind === 'flight' && o.confirmation === r.confirmation && (o.price || appData.expenses.some(e => e.resId === o.id)));
+        const payer = ticketPayer(r);
         if (payer) bits.push('המחיר כלול בכרטיס של ' + (payer.flightNumber || 'הטיסה הראשונה'));
       }
       const linkedExp = charged ? appData.expenses.find(e => e.resId === r.id) : null;
@@ -5336,8 +5415,8 @@ Rules:
       // a return leg without a price whose ticket was priced on another leg: say so instead of "no price"
       pendingBookings.forEach(it => {
         if (it.kind !== 'flight' || it.price || !it.confirmation) return;
-        const payer = pendingBookings.find(o => o !== it && o.kind === 'flight' && o.price && o.confirmation === it.confirmation) ||
-                      appData.reservations.find(r => r.kind === 'flight' && r.confirmation === it.confirmation && (r.price || appData.expenses.some(e => e.resId === r.id)));
+        const payer = pendingBookings.find(o => o !== it && o.kind === 'flight' && o.price && confKey(o) === confKey(it)) ||
+                      appData.reservations.find(r => r.kind === 'flight' && confKey(r) === confKey(it) && (r.price || appData.expenses.some(e => e.resId === r.id)));
         if (!payer) return;
         it.notes = it.notes.filter(n => n !== 'אין מחיר');
         it.notes.unshift('המחיר כלול בכרטיס של ' + (payer.flightNumber || 'הטיסה הראשונה'));
@@ -6456,6 +6535,7 @@ Rules:
       const hotels = realHotels(), res = appData.reservations;
       const paidList = [], dueList = [];
       let noPrice = 0;
+      const groups = orderGroups(res);
       hotels.forEach(h => {
         const e = hotelExp(h);
         if (h.paid && e) paidList.push({ name: h.name, ils: ilsOf(e) });
@@ -6466,8 +6546,9 @@ Rules:
         const e = appData.expenses.find(y => y.resId === x.id);
         if (e) paidList.push({ name: x.name, ils: ilsOf(e) });
         else if (x.price) dueList.push({ name: x.name, ils: toIls(x.price, x.currency, ''), amt: money(x.price, x.currency), date: x.date || '', cd: x.chargeDate || '' });
-        else if (!(x.kind === 'flight' && x.confirmation && res.some(o => o !== x && o.kind === 'flight' && o.confirmation === x.confirmation && (o.price || appData.expenses.some(y => y.resId === o.id))))) noPrice++;   // a leg included in another ticket is not "no price"
       });
+      // v74: "no price" per order: a leg included in its ticket's price is not one more booking without a price
+      groups.forEach(g => { if (!g.some(x => x.price || appData.expenses.some(y => y.resId === x.id))) noPrice++; });
       // a booking charge whose booking was removed still counts as paid (the bookings total of the report)
       const linked = new Set(hotels.map(h => h.id).concat(res.map(x => x.id)));
       appData.expenses.filter(e => isBookingExp(e) && !linked.has(e.hotelId || e.resId)).forEach(e => paidList.push({ name: e.note || e.category, ils: ilsOf(e) }));
@@ -6480,7 +6561,7 @@ Rules:
         const k = `${y}-${String(m + 1).padStart(2, '0')}`; if (k > r.end.slice(0, 7)) break;
         months.push(HE_MONTHS[m] + (r.start.slice(0, 4) !== r.end.slice(0, 4) ? ' ' + y : '')); m++; if (m > 11) { m = 0; y++; }
       }
-      return { r, today, days: nightsBetween(today, r.start), count: hotels.length + res.length, paid: paidList, due: dueList.sort((a, b) => a.date < b.date ? -1 : 1), noPrice,
+      return { r, today, days: nightsBetween(today, r.start), count: hotels.length + groups.length, paid: paidList, due: dueList.sort((a, b) => a.date < b.date ? -1 : 1), noPrice,
         paidIls: sum(paidList), dueIls: sum(dueList), pre, preIls: pre.reduce((t, e) => t + ilsOf(e), 0),
         extraIls: pre.filter(e => e.category === EXTRA_CAT).reduce((t, e) => t + ilsOf(e), 0), credit: C, months };
     }
@@ -6727,7 +6808,7 @@ Rules:
       try {
         const d = JSON.parse(json), cur = d.settings && DEFAULT_RATES[d.settings.currency] ? d.settings.currency : 'JPY';
         const w = (d.balances && d.balances[cur]) || {}, noLaya = (d.settings && d.settings.laya === false) || !layaOn();   // LAYA off: not named
-        return `${heN((d.expenses || []).length, 'הוצאה אחת', 'הוצאות')} · ${heN((d.hotels || []).length, 'מלון/רכב אחד', 'מלונות/רכב')} · ${heN((d.reservations || []).length, 'הזמנה אחת', 'הזמנות')} · ${heN((d.splits || []).length, 'קיזוז אחד', 'קיזוזים')}\nמזומן ${money(w.cash || 0, cur)} · ${noLaya ? '' : `LAYA ${money(w.laya || 0, cur)} · `}Suica ${money(w.suica || 0, cur)}`;
+        return `${heN((d.expenses || []).length, 'הוצאה אחת', 'הוצאות')} · ${heN((d.hotels || []).length, 'מלון/רכב אחד', 'מלונות/רכב')} · ${heN(orderCount(d.reservations || []), 'הזמנה אחת', 'הזמנות')} · ${heN((d.splits || []).length, 'קיזוז אחד', 'קיזוזים')}\nמזומן ${money(w.cash || 0, cur)} · ${noLaya ? '' : `LAYA ${money(w.laya || 0, cur)} · `}Suica ${money(w.suica || 0, cur)}`;
       }
       catch (e) { return ''; }
     }
@@ -7105,8 +7186,7 @@ Rules:
         if (r.kind === 'activity') { if (r.people) det.push(r.people + ' אנשים'); if (r.provider) det.push(r.provider); }
         if (r.confirmation) det.push('אישור ' + r.confirmation);
         const nav = r.kind === 'car' ? mapA(r.pickupAddress || r.pickupPlace) : r.address ? mapA(r.address) : r.kind === 'activity' && r.category !== 'transport' ? mapA([r.name, r.city].filter(Boolean).join(', ')) : '';
-        const payer = !exp && !r.price && r.kind === 'flight' && r.confirmation
-          ? appData.reservations.find(o => o !== r && o.kind === 'flight' && o.confirmation === r.confirmation && (o.price || appData.expenses.some(e => e.resId === o.id))) : null;
+        const payer = !exp && !r.price ? ticketPayer(r) : null;
         const amt = exp ? `${both(exp)} <span class="ok">✔</span>` : r.price ? `${money(r.price, r.currency)} <span class="pend">לתשלום</span>`
           : payer ? `<span class="sub">כלול ב-${esc(payer.flightNumber || 'הטיסה הראשונה')}</span>` : '—';
         const detHtml = det.map(x => `<bdi>${esc(x)}</bdi>`).join(' · ');   // each part isolated: Hebrew and Latin don't swap places
@@ -7287,7 +7367,7 @@ ${opts && opts.exec ? '' : creditSec}
         try { data = normalize(parsed); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
         confirmDialog({
           title: 'ייבוא גיבוי',
-          text: `הגיבוי מכיל ${heN(data.expenses.length, 'הוצאה אחת', 'הוצאות')}, ${heN(realHotels(data).length, 'מלון אחד', 'מלונות')}, ${heN(data.reservations.length, 'הזמנה אחת', 'הזמנות')} ו${data.splits.length === 1 ? 'קיזוז אחד' : `-${data.splits.length} קיזוזים`}. הנתונים הנוכחיים יוחלפו. להמשיך?`,
+          text: `הגיבוי מכיל ${heN(data.expenses.length, 'הוצאה אחת', 'הוצאות')}, ${heN(realHotels(data).length, 'מלון אחד', 'מלונות')}, ${heN(orderCount(data.reservations), 'הזמנה אחת', 'הזמנות')} ו${data.splits.length === 1 ? 'קיזוז אחד' : `-${data.splits.length} קיזוזים`}. הנתונים הנוכחיים יוחלפו. להמשיך?`,
           okLabel: 'ייבא',
           onOk: () => {
             if (!archiveCurrentTrip()) { archiveFailDialog('הייבוא', doImport); return; }
@@ -7359,7 +7439,7 @@ ${opts && opts.exec ? '' : creditSec}
         <div class="nt-step" data-step="3">
           <h3>🧳 טיול חדש · שלב 3: אישור</h3>
           <div class="nt-box clear"><b>🧹 יתחיל מאפס</b>
-            💸 הוצאות (${appData.expenses.length}) · 🏨 מלונות (${appData.hotels.length}) · 📅 הזמנות (${appData.reservations.length}) · ⚖️ קיזוזים (${appData.splits.length})<br>👛 יתרות ${layaOn() ? 'מזומן, LAYA ו-Suica' : 'מזומן ו-Suica'} בכל המטבעות<br>💳 LAYA מתחיל כבוי (מדליקים ב-⚙️ הגדרות אם יש כרטיס)<br>✋ שערים שהוזנו ידנית יחזרו לשערים אוטומטיים</div>
+            💸 הוצאות (${appData.expenses.length}) · 🏨 מלונות (${appData.hotels.length}) · 📅 הזמנות (${orderCount(appData.reservations)}) · ⚖️ קיזוזים (${appData.splits.length})<br>👛 יתרות ${layaOn() ? 'מזומן, LAYA ו-Suica' : 'מזומן ו-Suica'} בכל המטבעות<br>💳 LAYA מתחיל כבוי (מדליקים ב-⚙️ הגדרות אם יש כרטיס)<br>✋ שערים שהוזנו ידנית יחזרו לשערים אוטומטיים</div>
           <div class="nt-box keep"><b>✔ נשאר כמו שהוא</b>
             👥 שמות לקיזוז · 💳 עמלת אשראי · סכומי אמצעי התשלום האוטומטי<br>🧳 "${escapeHtml(oldTitle)}" נשמר ב"הטיולים שלי" (פותחים אותו בלחיצה על שם הטיול למעלה)</div>
           <div class="nt-lbl">ומה עכשיו?</div>
