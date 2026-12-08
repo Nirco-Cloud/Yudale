@@ -62,6 +62,8 @@
       --text-main: #111827;
       --text-muted: #6b7280;
       --input-bg: #f9fafb;
+      --set-open-bg: rgba(37, 99, 235, 0.05);
+      --stamp-text: #4b5563;   /* v77: the version line on the page background (≥4.5:1) */
       --input-border: #d1d5db;
       --bottom-nav-bg: #ffffff;
       --nav-active-bg: rgba(37, 99, 235, 0.1);
@@ -92,6 +94,8 @@
         --text-main: #f3f4f6;
         --text-muted: #9ca3af;
         --input-bg: #11151f;
+        --set-open-bg: rgba(59, 130, 246, 0.10);
+        --stamp-text: #9ca3af;
         --input-border: #3b82f6;
         --bottom-nav-bg: #161a26;
         --nav-active-bg: rgba(59, 130, 246, 0.12);
@@ -582,7 +586,29 @@
     .me-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; margin-bottom: 10px; }
     .me-row select { flex: 1; margin: 0; }
     .guide-link { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 4px; }
-    .app-version { text-align: center; font-size: 0.75rem; color: var(--text-muted); padding: 6px 0 18px; direction: rtl; }
+    .app-version { text-align: center; font-size: 0.75rem; color: var(--stamp-text, var(--text-muted)); padding: 6px 0 18px; direction: rtl; }
+    /* v77: Settings as an accordion: a short list of rows (icon, title, one-line summary, chevron); one section open at a time */
+    .set-group { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); margin-bottom: 14px; overflow: hidden; }
+    .set-sec + .set-sec { border-top: 1px solid var(--card-border); }
+    .set-sec { scroll-margin-top: 8px; }
+    .set-row { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; box-sizing: border-box; background: none; border: 0; margin: 0;
+      color: var(--text-main); font: inherit; text-align: right; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .set-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 10px; }
+    .set-row:active { background: var(--set-open-bg); }
+    .sr-ic { font-size: 1.35rem; width: 30px; flex: none; text-align: center; line-height: 1; }
+    .sr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .sr-t { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+    .sr-s { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; min-height: 1.08em; }
+    .sr-ch { flex: none; display: flex; color: var(--text-muted); transition: transform 0.2s ease; }
+    .set-sec.open > .set-row { background: var(--set-open-bg); }
+    .set-sec.open > .set-row .sr-t, .set-sec.open > .set-row .sr-ch { color: var(--primary-text); }
+    .set-sec.open > .set-row .sr-ch { transform: rotate(180deg); }
+    .set-panel[hidden] { display: none; }
+    .set-panel { border-top: 1px solid var(--card-border); }
+    .set-panel > .card { background: none; border: 0; box-shadow: none; border-radius: 0; margin: 0; padding: 12px 14px 16px; }
+    .set-panel > .card > .card-title { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; }
+    .cardday-btn { padding: 8px 0; min-height: 40px; white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) { .sr-ch { transition: none; } }
     .exp-search { position: relative; margin-bottom: 8px; }
     .exp-search input { margin: 0; padding-inline-end: 44px; }
     .exp-search input::-webkit-search-cancel-button { display: none; }
@@ -1163,144 +1189,185 @@
     </div>
 
     <div id="screen-settings" class="screen">
-      <div class="card">
-        <div class="card-title"><span>🧳 שם הטיול<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="השם בכותרת נקבע אוטומטית לפי המטבע, למשל &quot;טיול אירופה 2026&quot;. אפשר לכתוב שם משלי, והשנה נשארת בסופו. כשהשנה ריקה היא נלקחת מתאריך הכניסה הראשון במלונות." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
-        <label class="field-label" for="setting-trip-name">שם הטיול</label>
-        <input type="text" id="setting-trip-name" class="text-input" maxlength="40" style="margin-top:4px;" oninput="updateTripName(this.value)">
-        <label class="field-label" for="setting-trip-year">שנה (ריק = אוטומטי)</label>
-        <input type="number" id="setting-trip-year" class="text-input" inputmode="numeric" style="margin-top:4px; direction:ltr; text-align:right;" oninput="updateTripYear(this.value)">
-        <label class="setting-row" style="gap:10px; justify-content:flex-start; cursor:pointer;">
-          <input type="checkbox" id="setting-trip-auto" class="check" onchange="toggleTripAuto(this.checked)">
-          <span>שם אוטומטי לפי המטבע</span>
-        </label>
-        <div id="trip-name-preview" class="status-box" style="margin-bottom:0;"></div>
-        <div class="field-label" style="margin-top:14px;">📅 תאריכים מתוכננים (רשות)<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="לטיול שעוד אין בו הזמנות: התאריכים קובעים מתי הוא מופיע ב&quot;🔜 עתידיים&quot;, מתי מוצג כרטיס התכנון ומתי האפליקציה שואלת אם לעבור אליו. ברגע שיש מלונות או טיסות, הם קובעים את התאריכים." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
-        <div class="nt-pair plan-set">
-          <div><div class="nt-sub">✈️ יציאה</div><input type="date" id="setting-plan-from" class="text-input" aria-label="תאריך יציאה מתוכנן" onchange="updatePlanned()"></div>
-          <div><div class="nt-sub">🏠 חזרה</div><input type="date" id="setting-plan-to" class="text-input" aria-label="תאריך חזרה מתוכנן" onchange="updatePlanned()"></div>
+      <div class="set-group">
+        <div class="set-sec" id="ss-trip" data-sec="trip">
+          <button type="button" class="set-row" id="ss-trip-btn" aria-expanded="false" aria-controls="ss-trip-panel" onclick="toggleSetSec('trip')"><span class="sr-ic" aria-hidden="true">🧳</span><span class="sr-tx"><span class="sr-t">הטיול</span><span class="sr-s" id="ss-trip-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-trip-panel" role="region" aria-labelledby="ss-trip-btn" hidden>
+              <div class="card">
+                <div class="card-title"><span>🧳 שם הטיול<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="השם בכותרת נקבע אוטומטית לפי המטבע, למשל &quot;טיול אירופה 2026&quot;. אפשר לכתוב שם משלי, והשנה נשארת בסופו. כשהשנה ריקה היא נלקחת מתאריך הכניסה הראשון במלונות." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+                <label class="field-label" for="setting-trip-name">שם הטיול</label>
+                <input type="text" id="setting-trip-name" class="text-input" maxlength="40" style="margin-top:4px;" oninput="updateTripName(this.value)">
+                <label class="field-label" for="setting-trip-year">שנה (ריק = אוטומטי)</label>
+                <input type="number" id="setting-trip-year" class="text-input" inputmode="numeric" style="margin-top:4px; direction:ltr; text-align:right;" oninput="updateTripYear(this.value)">
+                <label class="setting-row" style="gap:10px; justify-content:flex-start; cursor:pointer;">
+                  <input type="checkbox" id="setting-trip-auto" class="check" onchange="toggleTripAuto(this.checked)">
+                  <span>שם אוטומטי לפי המטבע</span>
+                </label>
+                <div id="trip-name-preview" class="status-box" style="margin-bottom:0;"></div>
+                <div class="field-label" style="margin-top:14px;">📅 תאריכים מתוכננים (רשות)<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="לטיול שעוד אין בו הזמנות: התאריכים קובעים מתי הוא מופיע ב&quot;🔜 עתידיים&quot;, מתי מוצג כרטיס התכנון ומתי האפליקציה שואלת אם לעבור אליו. ברגע שיש מלונות או טיסות, הם קובעים את התאריכים." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
+                <div class="nt-pair plan-set">
+                  <div><div class="nt-sub">✈️ יציאה</div><input type="date" id="setting-plan-from" class="text-input" aria-label="תאריך יציאה מתוכנן" onchange="updatePlanned()"></div>
+                  <div><div class="nt-sub">🏠 חזרה</div><input type="date" id="setting-plan-to" class="text-input" aria-label="תאריך חזרה מתוכנן" onchange="updatePlanned()"></div>
+                </div>
+                <div class="plan-set-row"><span id="plan-note" class="nt-hint"></span><button type="button" class="plan-clear" id="plan-clear" onclick="clearPlanned()">✕ נקה תאריכים</button></div>
+              </div>
+          </div>
         </div>
-        <div class="plan-set-row"><span id="plan-note" class="nt-hint"></span><button type="button" class="plan-clear" id="plan-clear" onclick="clearPlanned()">✕ נקה תאריכים</button></div>
+        <div class="set-sec" id="ss-cur" data-sec="cur">
+          <button type="button" class="set-row" id="ss-cur-btn" aria-expanded="false" aria-controls="ss-cur-panel" onclick="toggleSetSec('cur')"><span class="sr-ic" aria-hidden="true">💱</span><span class="sr-tx"><span class="sr-t">מטבע ושערים</span><span class="sr-s" id="ss-cur-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-cur-panel" role="region" aria-labelledby="ss-cur-btn" hidden>
+              <div class="card">
+                <div class="card-title">⚙️ הגדרות מטבע</div>
+                <div id="settings-msg" class="message-box"></div>
+
+                <div style="font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">מטבע טיול נוכחי:<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מטבע הטיול הנוכחי. הוצאות שכבר נרשמו נשארות במטבע שבו נרשמו, ולכל מטבע יש יתרת מזומן, LAYA ו-Suica נפרדת." data-tip-nolaya="מטבע הטיול הנוכחי. הוצאות שכבר נרשמו נשארות במטבע שבו נרשמו, ולכל מטבע יש יתרת מזומן ו-Suica נפרדת." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
+                <select id="setting-currency" class="select-input" onchange="changeCurrency(this.value)"></select>
+                <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">כל הוצאה נשמרת במטבע שבו נרשמה. החלפת מטבע לא משנה הוצאות קודמות, ולכל מטבע יש יתרת מזומן<span class="laya-only">, LAYA</span> ו-Suica נפרדת.</p>
+                <div id="rates-section">
+                <p style="font-size:0.75rem; color:var(--accent-amber); margin-bottom:8px;">השערים ההתחלתיים משוערים בלבד – עדכן את השער לפני השימוש. בולגריה, קרואטיה ומונטנגרו משתמשות באירו; אקוודור ואל סלבדור בדולר.</p>
+                <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">🗓️ כל הוצאה נשמרת עם השער של היום שבו נרשמה, ולכן עדכון השערים כאן משנה רק הוצאות חדשות ואת הממיר, לא את ה-₪ וה-$ של הוצאות קודמות.</p>
+
+                <div class="setting-row">
+                  <span><span id="ui-rate-ils-label">שער ₪ ליחידה:</span><button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כמה שקלים שווה יחידה אחת של המטבע. השערים ההתחלתיים משוערים, אז עדכן אותם לפני הטיול." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
+                  <input type="number" id="setting-rate-ils" class="text-input" step="any" inputmode="decimal" onchange="updateRates()">
+                </div>
+                <div class="setting-row">
+                  <span><span id="ui-rate-usd-label">שער $ ליחידה:</span><button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כמה דולרים שווה יחידה אחת של המטבע." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
+                  <input type="number" id="setting-rate-usd" class="text-input" step="any" inputmode="decimal" onchange="updateRates()">
+                </div>
+                <div class="setting-row">
+                  <span>עמלת המרה באשראי (%):<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="אחוז עמלת ההמרה של כרטיס האשראי (בדרך כלל 1% עד 3%). נוסף רק לתשלום באשראי, לא למזומן, Suica או LAYA (LAYA כבר כוללת עמלה)." data-tip-nolaya="אחוז עמלת ההמרה של כרטיס האשראי (בדרך כלל 1% עד 3%). נוסף רק לתשלום באשראי, לא למזומן או Suica." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
+                  <input type="number" id="setting-fee" class="text-input" step="0.1" inputmode="decimal" onchange="updateFee()">
+                </div>
+                <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">העמלה מחושבת רק על תשלומים באשראי.<span class="laya-only"> LAYA כבר כוללת עמלה, ולכן נספרת בלי תוספת.</span></p>
+
+                <div class="setting-row" style="margin-top:14px;">
+                  <span>עדכון שערים אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כשיש אינטרנט האפליקציה מורידה את שערי היום של כל המטבעות, בערך פעם ביום. שער שהזנת ידנית לא נדרס. בלי אינטרנט נשארים השערים האחרונים ששמורים בטלפון. כל הוצאה נשמרת עם השער של יום השמירה, ולכן עדכון שערים משנה רק הוצאות חדשות ואת הממיר." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
+                  <input type="checkbox" id="setting-auto-rates" class="check" onchange="toggleAutoRates(this.checked)">
+                </div>
+                <div id="rates-status" class="status-box"></div>
+                <div id="rate-manual-note" class="status-box" style="display:none; color:var(--accent-amber);">
+                  ✋ השער של המטבע הזה הוזן ידנית ולכן לא מתעדכן אוטומטית.
+                  <button class="link-btn" style="padding:6px 0; text-align:right;" onclick="resetManualRate()">↩️ חזור לשער אוטומטי</button>
+                </div>
+                <button class="primary-btn btn-secondary" id="rates-refresh-btn" style="margin-top:0;" onclick="refreshRatesNow()">🔄 עדכן שערים עכשיו</button>
+                </div>
+              </div>
+          </div>
+        </div>
+        <div class="set-sec" id="ss-pay" data-sec="pay">
+          <button type="button" class="set-row" id="ss-pay-btn" aria-expanded="false" aria-controls="ss-pay-panel" onclick="toggleSetSec('pay')"><span class="sr-ic" aria-hidden="true">💳</span><span class="sr-tx"><span class="sr-t">אמצעי תשלום</span><span class="sr-s" id="ss-pay-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-pay-panel" role="region" aria-labelledby="ss-pay-btn" hidden>
+              <div class="card">
+                <div class="card-title"><span>💳 אמצעי תשלום אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="בהוספת הוצאה, אמצעי התשלום נבחר לבד לפי שווי ההוצאה בשקלים (לפני עמלת אשראי, בכל מטבע). אם לחצת בעצמך על אמצעי תשלום, הבחירה שלך נשארת עד השמירה." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+                <div id="payauto-msg" class="message-box"></div>
+                <div class="setting-row">
+                  <span>💳 יש לנו כרטיס LAYA<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כבוי: LAYA לא מופיע בשום מקום (לא כאמצעי תשלום, לא כיתרה ולא במשיכת מזומן). הוצאות קיימות ששולמו ב-LAYA נשארות כמו שהן ונספרות בכל הסכומים, והיתרה נשמרת וחוזרת כשמדליקים שוב." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
+                  <label class="switch"><input type="checkbox" id="setting-laya" role="switch" aria-label="יש לנו כרטיס LAYA" onchange="setLaya(this.checked)"><span class="track"></span></label>
+                </div>
+                <div class="setting-row">
+                  <span>בחירה אוטומטית לפי סכום</span>
+                  <label class="switch"><input type="checkbox" id="setting-payauto-on" role="switch" aria-label="בחירה אוטומטית לפי סכום" onchange="updatePayAuto()"><span class="track"></span></label>
+                </div>
+                <div class="setting-row">
+                  <span>💵 מזומן עד (₪):</span>
+                  <input type="number" id="setting-payauto-cash" class="text-input" step="any" min="0" inputmode="decimal" onchange="updatePayAuto()">
+                </div>
+                <div class="setting-row laya-only" id="payauto-laya-row">
+                  <span>💳 LAYA עד (₪):</span>
+                  <input type="number" id="setting-payauto-laya" class="text-input" step="any" min="0" inputmode="decimal" onchange="updatePayAuto()">
+                </div>
+                <div class="tier-bar" id="tier-bar" aria-hidden="true"><div id="tier-cash" style="background:var(--t-cash)">💵 מזומן</div><div id="tier-laya" style="background:var(--t-laya)">LAYA</div><div id="tier-card" style="background:var(--t-card)">💳 אשראי</div></div>
+                <div class="tier-scale" id="tier-scale" aria-hidden="true"><span style="left:0; transform:none">₪0</span><span id="tier-s1"></span><span id="tier-s2"></span></div>
+                <p id="payauto-summary" style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;"></p>
+                <div class="setting-row" id="cardday-row">
+          <span>📆 יום החיוב בכרטיס האשראי</span>
+          <button type="button" class="link-btn cardday-btn" id="setting-cardday" onclick="setCardDay()"></button>
+        </div>
+              </div>
+          </div>
+        </div>
+        <div class="set-sec" id="ss-who" data-sec="who">
+          <button type="button" class="set-row" id="ss-who-btn" aria-expanded="false" aria-controls="ss-who-panel" onclick="toggleSetSec('who')"><span class="sr-ic" aria-hidden="true">👥</span><span class="sr-tx"><span class="sr-t">מי נוסע?</span><span class="sr-s" id="ss-who-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-who-panel" role="region" aria-labelledby="ss-who-btn" hidden>
+              <div class="card">
+                <div class="card-title"><span>👥 מי נוסע?<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="נוסעים לבד: אין לשונית קיזוזים, אין הוצאות משותפות ואין מזומן מחבר. עם עוד זוג: הוצאה משותפת מתחלקת חצי-חצי. קבוצה: עד 3 צדדים נוספים (כל צד זוג או חבר/ה), והוצאה משותפת מתחלקת שווה בשווה בין הצדדים שסימנתם. מזינים כאן את השמות שיופיעו בקיזוזים. אפשר להחליף בכל זמן – שום דבר לא נמחק." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+                <div id="people-msg" class="message-box"></div>
+                <div class="solo-switch" id="ui-solo-switch"></div>
+                <div id="people-area">
+                <div class="nt-lbl" style="margin:12px 0 6px;">שמות לקיזוז</div>
+                <div id="ui-me-select"></div>
+                <div id="ui-people-settings" class="scroll-list short"></div>
+                <div class="scroll-hint" data-for="ui-people-settings"></div>
+                <div class="add-row">
+                  <input type="text" id="inp-new-person" maxlength="40" class="text-input" placeholder="שם חדש (לדוגמה: דנה ויוסי)" enterkeyhint="done" onkeydown="if(event.key==='Enter') addPerson()">
+                  <button class="primary-btn" id="add-person-btn" onclick="addPerson()">➕ הוסף</button>
+                </div>
+                <p class="solo-note" id="people-limit" hidden></p>
+                </div>
+              </div>
+          </div>
+        </div>
+        <div class="set-sec" id="ss-bal" data-sec="bal">
+          <button type="button" class="set-row" id="ss-bal-btn" aria-expanded="false" aria-controls="ss-bal-panel" onclick="toggleSetSec('bal')"><span class="sr-ic" aria-hidden="true">✏️</span><span class="sr-tx"><span class="sr-t">עדכון יתרות</span><span class="sr-s" id="ss-bal-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-bal-panel" role="region" aria-labelledby="ss-bal-btn" hidden>
+              <div class="card">
+                <div class="card-title"><span>✏️ עדכון יתרות<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מתקן את היתרה באפליקציה לסכום האמיתי: מה שיש בכרטיס Suica, במזומן בארנק או ב-LAYA. מקלידים את היתרה בפועל (גם 0). הוצאות קיימות לא משתנות. לפני העדכון נשמר עותק לשחזור." data-tip-nolaya="מתקן את היתרה באפליקציה לסכום האמיתי: מה שיש בכרטיס Suica או במזומן בארנק. מקלידים את היתרה בפועל (גם 0). הוצאות קיימות לא משתנות. לפני העדכון נשמר עותק לשחזור." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+                <p id="reset-wallets-note" style="font-size:0.8rem; margin-bottom:10px; color:var(--text-muted);"></p>
+                <button class="primary-btn btn-secondary" style="margin-bottom:10px;" id="reset-suica-btn" onclick="setWalletBalance('suica')">🐧 עדכן יתרת Suica</button>
+                <button class="primary-btn btn-secondary" style="margin-bottom:10px;" onclick="setWalletBalance('cash')">💵 עדכן יתרת מזומן</button>
+                <button class="primary-btn btn-secondary laya-only" id="reset-laya-btn" onclick="setWalletBalance('laya')">💳 עדכן יתרת LAYA</button>
+              </div>
+          </div>
+        </div>
+        <div class="set-sec" id="ss-pot" data-sec="pot">
+          <button type="button" class="set-row" id="ss-pot-btn" aria-expanded="false" aria-controls="ss-pot-panel" onclick="toggleSetSec('pot')"><span class="sr-ic" aria-hidden="true">🐷</span><span class="sr-tx"><span class="sr-t">קופת טיולים</span><span class="sr-s" id="ss-pot-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-pot-panel" role="region" aria-labelledby="ss-pot-btn" hidden>
+              <div class="card" id="savings-settings">
+                <div class="card-title"><span>🐷 קופת טיולים</span></div>
+                <p style="font-size:0.8rem; margin-bottom:8px; color:var(--text-muted);">חיסכון חודשי לטיולים של השנה: יעד לפי העלות הצפויה של הטיולים, הפקדות ומשיכות.</p>
+                <button class="primary-btn btn-secondary" style="margin:0 0 4px;" onclick="openSavings()">🐷 פתח את קופת הטיולים</button>
+                <div class="setting-row">
+                  <span>🔔 תזכורת הפקדה ב-15 לחודש</span>
+                  <label class="switch"><input type="checkbox" id="setting-save-remind" role="switch" aria-label="תזכורת הפקדה ב-15 לחודש" onchange="setSaveRemind(this.checked)"><span class="track"></span></label>
+                </div>
+              </div>
+          </div>
+        </div>
       </div>
-
-      <div class="card">
-        <div class="card-title">⚙️ הגדרות מטבע</div>
-        <div id="settings-msg" class="message-box"></div>
-
-        <div style="font-size:0.85rem; margin-bottom:8px; color:var(--text-muted);">מטבע טיול נוכחי:<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מטבע הטיול הנוכחי. הוצאות שכבר נרשמו נשארות במטבע שבו נרשמו, ולכל מטבע יש יתרת מזומן, LAYA ו-Suica נפרדת." data-tip-nolaya="מטבע הטיול הנוכחי. הוצאות שכבר נרשמו נשארות במטבע שבו נרשמו, ולכל מטבע יש יתרת מזומן ו-Suica נפרדת." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></div>
-        <select id="setting-currency" class="select-input" onchange="changeCurrency(this.value)"></select>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">כל הוצאה נשמרת במטבע שבו נרשמה. החלפת מטבע לא משנה הוצאות קודמות, ולכל מטבע יש יתרת מזומן<span class="laya-only">, LAYA</span> ו-Suica נפרדת.</p>
-        <div id="rates-section">
-        <p style="font-size:0.75rem; color:var(--accent-amber); margin-bottom:8px;">השערים ההתחלתיים משוערים בלבד – עדכן את השער לפני השימוש. בולגריה, קרואטיה ומונטנגרו משתמשות באירו; אקוודור ואל סלבדור בדולר.</p>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">🗓️ כל הוצאה נשמרת עם השער של היום שבו נרשמה, ולכן עדכון השערים כאן משנה רק הוצאות חדשות ואת הממיר, לא את ה-₪ וה-$ של הוצאות קודמות.</p>
-
-        <div class="setting-row">
-          <span><span id="ui-rate-ils-label">שער ₪ ליחידה:</span><button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כמה שקלים שווה יחידה אחת של המטבע. השערים ההתחלתיים משוערים, אז עדכן אותם לפני הטיול." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
-          <input type="number" id="setting-rate-ils" class="text-input" step="any" inputmode="decimal" onchange="updateRates()">
+      <div class="set-group">
+        <div class="set-sec" id="ss-bak" data-sec="bak">
+          <button type="button" class="set-row" id="ss-bak-btn" aria-expanded="false" aria-controls="ss-bak-panel" onclick="toggleSetSec('bak')"><span class="sr-ic" aria-hidden="true">🛟</span><span class="sr-tx"><span class="sr-t">גיבוי</span><span class="sr-s" id="ss-bak-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-bak-panel" role="region" aria-labelledby="ss-bak-btn" hidden>
+              <div class="card">
+                <div class="card-title"><span>🛟 גיבוי אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="פעם ביום האפליקציה שומרת עותק פנימי של הנתונים (7 ימים אחרונים) ומזכירה לך לשמור קובץ גיבוי. עותק פנימי מגן מטעויות; רק קובץ מגן מאיבוד הטלפון או מחיקת נתוני הדפדפן." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+                <div id="backup-status" class="status-box"></div>
+                <div id="snapshot-list" class="scroll-list short"></div>
+                <div class="scroll-hint" data-for="snapshot-list"></div>
+                <div class="field-label" style="margin-top:14px;">🧳 הטיולים שלי <button type="button" class="link-btn" style="margin:0 6px;" onclick="openTripsSheet()">פתח כחלון</button></div>
+                <p style="font-size:0.75rem; color:var(--text-muted); margin:2px 0 4px;">אותה רשימה כמו בלחיצה על שם הטיול למעלה. פתיחת טיול שומרת את הטיול הפתוח ברשימה.</p>
+                <div id="trip-archive"></div>
+                <button class="primary-btn btn-secondary" style="margin-top:12px;" onclick="exportData()">📥 גבה לקובץ עכשיו</button>
+              </div>
+          </div>
         </div>
-        <div class="setting-row">
-          <span><span id="ui-rate-usd-label">שער $ ליחידה:</span><button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כמה דולרים שווה יחידה אחת של המטבע." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
-          <input type="number" id="setting-rate-usd" class="text-input" step="any" inputmode="decimal" onchange="updateRates()">
-        </div>
-        <div class="setting-row">
-          <span>עמלת המרה באשראי (%):<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="אחוז עמלת ההמרה של כרטיס האשראי (בדרך כלל 1% עד 3%). נוסף רק לתשלום באשראי, לא למזומן, Suica או LAYA (LAYA כבר כוללת עמלה)." data-tip-nolaya="אחוז עמלת ההמרה של כרטיס האשראי (בדרך כלל 1% עד 3%). נוסף רק לתשלום באשראי, לא למזומן או Suica." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
-          <input type="number" id="setting-fee" class="text-input" step="0.1" inputmode="decimal" onchange="updateFee()">
-        </div>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">העמלה מחושבת רק על תשלומים באשראי.<span class="laya-only"> LAYA כבר כוללת עמלה, ולכן נספרת בלי תוספת.</span></p>
-
-        <div class="setting-row" style="margin-top:14px;">
-          <span>עדכון שערים אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כשיש אינטרנט האפליקציה מורידה את שערי היום של כל המטבעות, בערך פעם ביום. שער שהזנת ידנית לא נדרס. בלי אינטרנט נשארים השערים האחרונים ששמורים בטלפון. כל הוצאה נשמרת עם השער של יום השמירה, ולכן עדכון שערים משנה רק הוצאות חדשות ואת הממיר." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
-          <input type="checkbox" id="setting-auto-rates" class="check" onchange="toggleAutoRates(this.checked)">
-        </div>
-        <div id="rates-status" class="status-box"></div>
-        <div id="rate-manual-note" class="status-box" style="display:none; color:var(--accent-amber);">
-          ✋ השער של המטבע הזה הוזן ידנית ולכן לא מתעדכן אוטומטית.
-          <button class="link-btn" style="padding:6px 0; text-align:right;" onclick="resetManualRate()">↩️ חזור לשער אוטומטי</button>
-        </div>
-        <button class="primary-btn btn-secondary" id="rates-refresh-btn" style="margin-top:0;" onclick="refreshRatesNow()">🔄 עדכן שערים עכשיו</button>
+        <div class="set-sec" id="ss-data" data-sec="data">
+          <button type="button" class="set-row" id="ss-data-btn" aria-expanded="false" aria-controls="ss-data-panel" onclick="toggleSetSec('data')"><span class="sr-ic" aria-hidden="true">💾</span><span class="sr-tx"><span class="sr-t">נתונים ועזרה</span><span class="sr-s" id="ss-data-sum"></span></span><span class="sr-ch"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          <div class="set-panel" id="ss-data-panel" role="region" aria-labelledby="ss-data-btn" hidden>
+              <div class="card">
+                <div class="card-title"><span>💾 ניהול נתונים<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="הנתונים נשמרים בטלפון. ייצוא JSON יוצר קובץ גיבוי (לשחזור באפליקציה). ייצוא סיכום ל-CSV נמצא בלשונית סיכום. ייבוא טוען גיבוי ומחליף את כל הנתונים הנוכחיים. טיול חדש שומר קודם גיבוי של הטיול הנוכחי, ואז מתחיל מאפס ושומר את ההגדרות." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
+                <p style="font-size:0.8rem; margin-bottom:8px; color:var(--text-muted);">הנתונים נשמרים אוטומטית בטלפון ונשארים גם בלי אינטרנט ואחרי הפעלה מחדש. מומלץ לייצא גיבוי מדי פעם.</p>
+                <p id="offline-status" style="font-size:0.8rem; margin-bottom:12px; padding:8px 10px; border-radius:8px; background:var(--input-bg); border:1px solid var(--card-border);">⏳ בודק מצב אופליין...</p>
+                <button class="primary-btn btn-green" style="margin:0 0 10px;" onclick="openNewTrip()" title="גיבוי הטיול הנוכחי, ואז התחלה מאפס עם מטבע ושם חדשים">🧳 התחלת טיול חדש</button>
+                <button class="primary-btn btn-secondary" style="margin-bottom:10px;" onclick="exportData()" title="שמירת קובץ גיבוי של כל הנתונים">📥 ייצוא נתונים (JSON)</button>
+                <button class="primary-btn btn-secondary" style="margin-bottom:10px;" onclick="document.getElementById('import-file').click()" title="טעינת גיבוי – מחליף את הנתונים הנוכחיים">📤 ייבוא מגיבוי (JSON)</button>
+                <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
+                <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
+              </div>
+          </div>
         </div>
       </div>
-
-      <div class="card">
-        <div class="card-title"><span>💳 אמצעי תשלום אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="בהוספת הוצאה, אמצעי התשלום נבחר לבד לפי שווי ההוצאה בשקלים (לפני עמלת אשראי, בכל מטבע). אם לחצת בעצמך על אמצעי תשלום, הבחירה שלך נשארת עד השמירה." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
-        <div id="payauto-msg" class="message-box"></div>
-        <div class="setting-row">
-          <span>💳 יש לנו כרטיס LAYA<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="כבוי: LAYA לא מופיע בשום מקום (לא כאמצעי תשלום, לא כיתרה ולא במשיכת מזומן). הוצאות קיימות ששולמו ב-LAYA נשארות כמו שהן ונספרות בכל הסכומים, והיתרה נשמרת וחוזרת כשמדליקים שוב." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span>
-          <label class="switch"><input type="checkbox" id="setting-laya" role="switch" aria-label="יש לנו כרטיס LAYA" onchange="setLaya(this.checked)"><span class="track"></span></label>
-        </div>
-        <div class="setting-row">
-          <span>בחירה אוטומטית לפי סכום</span>
-          <label class="switch"><input type="checkbox" id="setting-payauto-on" role="switch" aria-label="בחירה אוטומטית לפי סכום" onchange="updatePayAuto()"><span class="track"></span></label>
-        </div>
-        <div class="setting-row">
-          <span>💵 מזומן עד (₪):</span>
-          <input type="number" id="setting-payauto-cash" class="text-input" step="any" min="0" inputmode="decimal" onchange="updatePayAuto()">
-        </div>
-        <div class="setting-row laya-only" id="payauto-laya-row">
-          <span>💳 LAYA עד (₪):</span>
-          <input type="number" id="setting-payauto-laya" class="text-input" step="any" min="0" inputmode="decimal" onchange="updatePayAuto()">
-        </div>
-        <div class="tier-bar" id="tier-bar" aria-hidden="true"><div id="tier-cash" style="background:var(--t-cash)">💵 מזומן</div><div id="tier-laya" style="background:var(--t-laya)">LAYA</div><div id="tier-card" style="background:var(--t-card)">💳 אשראי</div></div>
-        <div class="tier-scale" id="tier-scale" aria-hidden="true"><span style="left:0; transform:none">₪0</span><span id="tier-s1"></span><span id="tier-s2"></span></div>
-        <p id="payauto-summary" style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;"></p>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>👥 מי נוסע?<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="נוסעים לבד: אין לשונית קיזוזים, אין הוצאות משותפות ואין מזומן מחבר. עם עוד זוג: הוצאה משותפת מתחלקת חצי-חצי. קבוצה: עד 3 צדדים נוספים (כל צד זוג או חבר/ה), והוצאה משותפת מתחלקת שווה בשווה בין הצדדים שסימנתם. מזינים כאן את השמות שיופיעו בקיזוזים. אפשר להחליף בכל זמן – שום דבר לא נמחק." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
-        <div id="people-msg" class="message-box"></div>
-        <div class="solo-switch" id="ui-solo-switch"></div>
-        <div id="people-area">
-        <div class="nt-lbl" style="margin:12px 0 6px;">שמות לקיזוז</div>
-        <div id="ui-me-select"></div>
-        <div id="ui-people-settings" class="scroll-list short"></div>
-        <div class="scroll-hint" data-for="ui-people-settings"></div>
-        <div class="add-row">
-          <input type="text" id="inp-new-person" maxlength="40" class="text-input" placeholder="שם חדש (לדוגמה: דנה ויוסי)" enterkeyhint="done" onkeydown="if(event.key==='Enter') addPerson()">
-          <button class="primary-btn" id="add-person-btn" onclick="addPerson()">➕ הוסף</button>
-        </div>
-        <p class="solo-note" id="people-limit" hidden></p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>✏️ עדכון יתרות<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="מתקן את היתרה באפליקציה לסכום האמיתי: מה שיש בכרטיס Suica, במזומן בארנק או ב-LAYA. מקלידים את היתרה בפועל (גם 0). הוצאות קיימות לא משתנות. לפני העדכון נשמר עותק לשחזור." data-tip-nolaya="מתקן את היתרה באפליקציה לסכום האמיתי: מה שיש בכרטיס Suica או במזומן בארנק. מקלידים את היתרה בפועל (גם 0). הוצאות קיימות לא משתנות. לפני העדכון נשמר עותק לשחזור." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
-        <p id="reset-wallets-note" style="font-size:0.8rem; margin-bottom:10px; color:var(--text-muted);"></p>
-        <button class="primary-btn btn-secondary" style="margin-bottom:10px;" id="reset-suica-btn" onclick="setWalletBalance('suica')">🐧 עדכן יתרת Suica</button>
-        <button class="primary-btn btn-secondary" style="margin-bottom:10px;" onclick="setWalletBalance('cash')">💵 עדכן יתרת מזומן</button>
-        <button class="primary-btn btn-secondary laya-only" id="reset-laya-btn" onclick="setWalletBalance('laya')">💳 עדכן יתרת LAYA</button>
-      </div>
-
-      <div class="card" id="savings-settings">
-        <div class="card-title"><span>🐷 קופת טיולים</span></div>
-        <p style="font-size:0.8rem; margin-bottom:8px; color:var(--text-muted);">חיסכון חודשי לטיולים של השנה: יעד לפי העלות הצפויה של הטיולים, הפקדות ומשיכות.</p>
-        <button class="primary-btn btn-secondary" style="margin:0 0 4px;" onclick="openSavings()">🐷 פתח את קופת הטיולים</button>
-        <div class="setting-row">
-          <span>🔔 תזכורת הפקדה ב-15 לחודש</span>
-          <label class="switch"><input type="checkbox" id="setting-save-remind" role="switch" aria-label="תזכורת הפקדה ב-15 לחודש" onchange="setSaveRemind(this.checked)"><span class="track"></span></label>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>🛟 גיבוי אוטומטי<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="פעם ביום האפליקציה שומרת עותק פנימי של הנתונים (7 ימים אחרונים) ומזכירה לך לשמור קובץ גיבוי. עותק פנימי מגן מטעויות; רק קובץ מגן מאיבוד הטלפון או מחיקת נתוני הדפדפן." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
-        <div id="backup-status" class="status-box"></div>
-        <div id="snapshot-list" class="scroll-list short"></div>
-        <div class="scroll-hint" data-for="snapshot-list"></div>
-        <div class="field-label" style="margin-top:14px;">🧳 הטיולים שלי <button type="button" class="link-btn" style="margin:0 6px;" onclick="openTripsSheet()">פתח כחלון</button></div>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin:2px 0 4px;">אותה רשימה כמו בלחיצה על שם הטיול למעלה. פתיחת טיול שומרת את הטיול הפתוח ברשימה.</p>
-        <div id="trip-archive"></div>
-        <button class="primary-btn btn-secondary" style="margin-top:12px;" onclick="exportData()">📥 גבה לקובץ עכשיו</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>💾 ניהול נתונים<button type="button" class="tip-btn" aria-label="הסבר" aria-expanded="false" data-tip="הנתונים נשמרים בטלפון. ייצוא JSON יוצר קובץ גיבוי (לשחזור באפליקציה). ייצוא סיכום ל-CSV נמצא בלשונית סיכום. ייבוא טוען גיבוי ומחליף את כל הנתונים הנוכחיים. טיול חדש שומר קודם גיבוי של הטיול הנוכחי, ואז מתחיל מאפס ושומר את ההגדרות." onclick="event.stopPropagation();toggleTip(this)">ⓘ</button></span></div>
-        <p style="font-size:0.8rem; margin-bottom:8px; color:var(--text-muted);">הנתונים נשמרים אוטומטית בטלפון ונשארים גם בלי אינטרנט ואחרי הפעלה מחדש. מומלץ לייצא גיבוי מדי פעם.</p>
-        <p id="offline-status" style="font-size:0.8rem; margin-bottom:12px; padding:8px 10px; border-radius:8px; background:var(--input-bg); border:1px solid var(--card-border);">⏳ בודק מצב אופליין...</p>
-        <button class="primary-btn btn-green" style="margin:0 0 10px;" onclick="openNewTrip()" title="גיבוי הטיול הנוכחי, ואז התחלה מאפס עם מטבע ושם חדשים">🧳 התחלת טיול חדש</button>
-        <button class="primary-btn btn-secondary" style="margin-bottom:10px;" onclick="exportData()" title="שמירת קובץ גיבוי של כל הנתונים">📥 ייצוא נתונים (JSON)</button>
-        <button class="primary-btn btn-secondary" style="margin-bottom:10px;" onclick="document.getElementById('import-file').click()" title="טעינת גיבוי – מחליף את הנתונים הנוכחיים">📤 ייבוא מגיבוי (JSON)</button>
-        <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
-      </div>
-      <a class="primary-btn btn-secondary guide-link" id="guide-link" href="user_guide_he.html" onclick="return openGuide(this)">📖 מדריך למשתמש</a>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 76 · 08/12/2026 · 4d8689</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 77 · 08/12/2026 · 8353a1</span></div>
     </div>
 
     <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
@@ -1896,7 +1963,8 @@
         () => renderStartBanner(),
         () => renderSaveBanner(),
         () => renderSaveSettings(),
-        () => { if (savingsOpen()) renderSavings(); }
+        () => { if (savingsOpen()) renderSavings(); },
+        () => renderSetSums()
       ].forEach(fn => { try { fn(); } catch (err) { console.error(err); } });   // one broken section must never blank the others
     }
 
@@ -1961,6 +2029,7 @@
       document.getElementById('setting-trip-auto').checked = st.tripNameAuto;
       document.getElementById('trip-name-preview').textContent = 'בכותרת: ' + title;
       renderPlannedSettings();
+      renderSetSums();
     }
     // v71: the planned days in ⚙️ הגדרות (both optional; the bookings decide once there are any)
     function renderPlannedSettings() {
@@ -3241,8 +3310,81 @@
       el.parentElement.querySelectorAll('.chip-btn').forEach(b => b.classList.toggle('selected', b === el));
     }
 
-    function goToSettings() {
+    function goToSettings(sec = 'who') {   // v77: the names live in "👥 מי נוסע?"
       switchTab('settings', document.getElementById('nav-settings'));
+      if (sec) setSecOpen(sec);
+    }
+
+    // ---------- v77: Settings accordion (one section open at a time; Back closes it first) ----------
+    const SET_SECS = ['trip', 'cur', 'pay', 'who', 'bal', 'pot', 'bak', 'data'];
+    let setOpen = null;   // the open section (kept while moving between tabs, for this session only)
+    const settingsActive = () => { const el = document.getElementById('screen-settings'); return !!el && el.classList.contains('active'); };
+    function setSecOpen(key, opts = {}) {
+      if (key && !SET_SECS.includes(key)) key = null;
+      SET_SECS.forEach(k => {
+        const sec = document.getElementById('ss-' + k); if (!sec) return;
+        const on = k === key;
+        sec.classList.toggle('open', on);
+        sec.querySelector('.set-row').setAttribute('aria-expanded', String(on));
+        document.getElementById('ss-' + k + '-panel').hidden = !on;
+      });
+      setOpen = key || null;
+      hideTip();
+      renderSetSums();
+      requestAnimationFrame(updateScrollHints);
+      if (key && opts.scroll !== false && settingsActive()) {
+        const sec = document.getElementById('ss-' + key);
+        requestAnimationFrame(() => { try { sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { sec.scrollIntoView(); } });
+      }
+      syncBackGuard();
+    }
+    function toggleSetSec(key) { setSecOpen(setOpen === key ? null : key); }
+    // the section that holds an element (e.g. a settings field a message points to)
+    const setSecOf = el => { const s = el && el.closest && el.closest('.set-sec'); return s ? s.dataset.sec : null; };
+    // one line per row: the current values, always up to date (called from renderAll and the setters that skip it)
+    function renderSetSums() {
+      if (typeof appData === 'undefined' || !appData || !document.getElementById('ss-trip-sum')) return;
+      const put = (k, t) => { const el = document.getElementById('ss-' + k + '-sum'); if (el && el.textContent !== t) { el.textContent = t; el.title = stripLtr(t); } };
+      const each = (k, fn) => { try { put(k, fn()); } catch (e) { console.error(e); } };
+      const st = appData.settings, code = curCode(), r = rateOf(code);
+      each('trip', () => {
+        const R = tripRange();
+        const when = R.fromBookings && R.start && R.end ? ltr(ddmm(R.start) + '–' + ddmm(R.end)) : R.planned && R.start ? 'מ-' + ltr(ddmm(R.start)) : '';
+        return tripTitle() + (when ? ' · ' + when : '');
+      });
+      each('cur', () => {
+        if (code === 'ILS') return `${r.symbol} ILS · בלי המרה`;
+        const v = r.ils >= 1 ? r.ils.toFixed(2) : String(+r.ils.toPrecision(3));
+        return `${r.symbol} ${code} · ${ltr('₪' + v)} · ${st.autoRates && !r.manual ? 'עדכון אוטומטי' : 'ידני'}`;
+      });
+      each('pay', () => {
+        const pa = normPayAuto(st.payAuto), parts = [layaOn() ? 'LAYA פעיל' : 'LAYA כבוי'];
+        if (!pa.on) parts.push('תמיד מזומן');
+        else { parts.push('מזומן עד ' + fmtShekel(pa.cashMax)); if (layaOn() && pa.layaMax > pa.cashMax) parts.push('LAYA עד ' + fmtShekel(pa.layaMax)); }
+        parts.push('חיוב ב-' + (st.cardDay || 2));
+        return parts.join(' · ');
+      });
+      each('who', () => {
+        if (isSolo()) return 'אנחנו בלבד';
+        const names = splitCounterparts();
+        if (!names.length) return (tripMode() === 'group' ? 'קבוצה' : 'עם עוד זוג') + ' · עדיין אין שמות';
+        // "עם רון ודנה"; names that are couples already ("דנה ויוסי") are listed with commas, so the pairs stay clear
+        return 'עם ' + (names.length === 1 ? names[0] : names.some(n => /\s/.test(n)) ? names.join(', ') : names.slice(0, -1).join(', ') + ' ו' + names[names.length - 1]);
+      });
+      each('bal', () => {
+        const w = wallet(code), parts = ['מזומן ' + money(w.cash, code)];
+        if (layaOn()) parts.push('LAYA ' + money(w.laya, code));
+        if (code === 'JPY') parts.push('Suica ' + money(w.suica, code));
+        return parts.join(' · ');
+      });
+      each('pot', () => {
+        const s = savRead();
+        return savInUse(s) ? 'נחסך ' + ilsStr(savBalance(s), 0) + (s.remind ? ' · תזכורת ב-15' : '') : 'לא בשימוש';
+      });
+      each('bak', () => { const age = backupAgeMs(); return age === Infinity ? 'גיבוי לקובץ: עדיין לא בוצע' : age < 3600000 ? 'גיבוי אחרון: בשעה האחרונה' : `גיבוי אחרון: לפני ${ageText(age)}`; });
+      each('data', () => 'טיול חדש · ייצוא · ייבוא · מדריך');
+      const cd = document.getElementById('setting-cardday');
+      if (cd) cd.textContent = `${st.cardDay || 2} בחודש · שינוי`;
     }
 
     // ---------- Who travels: alone (solo), with another couple (pair) or a group (2–3 other parties) ----------
@@ -6992,6 +7134,7 @@ Rules:
         ? rows.map(r => `<div class="snap-row"><div>${escapeHtml(r.title)}<small>${escapeHtml(r.sub)}</small></div><button onclick="restoreSnapshot('${escapeHtml(r.id)}')">שחזר</button></div>`).join('')
         : '<p style="font-size:0.8rem;color:var(--text-muted);">עותק ראשון יישמר ביום הבא שתפתח את האפליקציה עם נתונים.</p>';
       renderTripArchive();
+      renderSetSums();
     }
 
     function initBackup() {
@@ -8192,6 +8335,7 @@ ${opts && opts.exec ? '' : creditSec}
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       document.getElementById('screen-' + tabId).classList.add('active');
       el.classList.add('active');
+      if (tabId === 'settings') renderSetSums();   // v77: e.g. back from the 🐷 pot
       updateScrollHints();
       document.getElementById('scroll-area').scrollTop = 0; hideTip(); // body doesn't scroll; the container does
       syncBackGuard();
@@ -8223,7 +8367,7 @@ ${opts && opts.exec ? '' : creditSec}
 
     // ---------- Back gesture (Android Back / iPhone edge swipe) ----------
     // Without this, Back in the installed app closes the whole app, even with a dialog open.
-    // While something can be closed, one extra history entry catches Back. Order: dialog → Suica panel → other tab → home.
+    // While something can be closed, one extra history entry catches Back. Order: dialog → Suica panel → 🐷 pot → open settings section → other tab → home.
     // The app never calls history.back() itself: queued programmatic Backs can overshoot and close the app.
     let backArmed = false, exitHintAt = 0;
     const suicaPanelOpen = () => { const p = document.getElementById('suica-load-panel'); return !!p && p.style.display !== 'none'; };
@@ -8240,6 +8384,7 @@ ${opts && opts.exec ? '' : creditSec}
       if (ov) ov.remove();
       else if (suicaPanelOpen()) document.getElementById('suica-load-panel').style.display = 'none';
       else if (savingsOpen()) closeSavings();   // v75: back to the tab it was opened from
+      else if (setOpen && settingsActive()) setSecOpen(null, { scroll: false });   // v77: an open settings section closes first
       else if (!onHome()) switchTab('home', document.getElementById('nav-home'));
       else if (Date.now() - exitHintAt > 3000) { exitHintAt = Date.now(); showToast('לחצו שוב חזרה כדי לצאת'); }   // leftover entry: the next Back exits
       hideTip();
