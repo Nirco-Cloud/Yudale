@@ -662,18 +662,39 @@
     #app-toast.error { background: #b91c1c; }
     #app-toast.warn { background: #92400e; }
     body.kb-open #app-toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
-    /* v71: "a new version is available" strip, just above the bottom bar (hidden while typing: the keyboard Save bar owns that spot) */
-    #upd-strip { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom));
-      z-index: 150; display: none; align-items: center; gap: 8px; min-height: 52px; padding: 4px 12px 4px 4px; border-radius: 14px;
-      background: #1e40af; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.25); font-size: 0.9rem; font-weight: 700; }
-    #upd-strip.show { display: flex; }
-    #upd-strip .upd-t { flex: 1; min-width: 0; line-height: 1.35; }
-    #upd-strip button { font: inherit; cursor: pointer; border: 0; min-height: 44px; border-radius: 10px; }
-    #upd-go { flex: 0 0 auto; background: #fff; color: #1e40af; font-weight: 800; padding: 0 16px; white-space: nowrap; }
-    #upd-x { flex: 0 0 44px; background: transparent; color: #fff; font-size: 1.05rem; }
-    body.kb-open #upd-strip, body.exp-typing.has-amt #upd-strip { display: none; }
-    body.upd-on:not(.kb-open):not(.exp-typing) #app-toast { bottom: calc(136px + env(safe-area-inset-bottom)); }
-    body.upd-on .screen-container { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+    /* v78: "a new version is available" prompt, a card just above the bottom bar. Nothing installs without a tap on התקן.
+       Hidden while typing (the keyboard Save bar owns that spot). --upd-h = its height, so toasts and the page end stay clear of it. */
+    #upd-prompt { position: fixed; left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom));
+      z-index: 150; display: none; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-radius: 16px; max-width: 560px; margin: 0 auto;
+      background: var(--card-bg); color: var(--text-main); border: 1px solid var(--card-border); border-top: 3px solid var(--primary);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28); font-size: 0.9rem; }
+    #upd-prompt.show { display: flex; }
+    #upd-prompt .upd-head { display: flex; align-items: flex-start; gap: 8px; }
+    #upd-prompt .upd-ic { font-size: 1.2rem; line-height: 1.3; flex: 0 0 auto; }
+    #upd-prompt .upd-tx { flex: 1; min-width: 0; line-height: 1.4; }
+    #upd-prompt .upd-tt { display: block; font-weight: 800; font-size: 0.95rem; color: var(--text-main); }
+    #upd-prompt .upd-sub[hidden] { display: none; }
+    #upd-prompt .upd-sub { display: block; font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+    #upd-prompt .upd-notes { max-height: min(40vh, 300px); overflow-y: auto; border-top: 1px solid var(--card-border); padding-top: 6px; overscroll-behavior: contain; }
+    #upd-prompt .upd-notes[hidden] { display: none; }
+    #upd-prompt .upd-v + .upd-v { margin-top: 8px; }
+    #upd-prompt .upd-v b { display: block; font-size: 0.8rem; color: var(--text-main); }
+    #upd-prompt .upd-v ul { margin: 2px 0 0; padding-inline-start: 18px; font-size: 0.8rem; color: var(--text-main); line-height: 1.45; }
+    #upd-prompt .upd-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    #upd-prompt button { font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; border-radius: 10px; padding: 0 12px; white-space: nowrap; }
+    #upd-prompt .upd-go { flex: 1 1 auto; background: var(--btn-solid); color: #fff; border: 0; font-weight: 800; }
+    #upd-prompt .upd-go.sure { background: #b45309; }
+    #upd-prompt .upd-more, #upd-prompt .upd-later { flex: 0 1 auto; background: var(--input-bg); color: var(--primary-text); border: 1px solid var(--card-border); }
+    #upd-prompt .upd-later { color: var(--text-main); }
+    #upd-prompt button:disabled { opacity: 0.6; cursor: default; }
+    #upd-prompt .upd-more[hidden] { display: none; }
+    body.kb-open #upd-prompt, body.exp-typing.has-amt #upd-prompt { display: none; }
+    .upd-dlg { max-height: 55vh; overflow-y: auto; margin-bottom: 8px; }
+    .upd-dlg .upd-v + .upd-v { margin-top: 10px; }
+    .upd-dlg .upd-v b { display: block; font-size: 0.85rem; }
+    .upd-dlg .upd-v ul { margin: 2px 0 0; padding-inline-start: 18px; font-size: 0.85rem; line-height: 1.5; }
+    body.upd-on:not(.kb-open):not(.exp-typing) #app-toast { bottom: calc(var(--upd-h, 64px) + 84px + env(safe-area-inset-bottom)); }
+    body.upd-on .screen-container { padding-bottom: calc(var(--upd-h, 64px) + 96px + env(safe-area-inset-bottom)); }
     .save-exp-btn { transition: background-color .2s ease, transform .15s ease; }
     /* add-expense form with the keyboard up and an amount typed: a slim Save bar sits on top of the keyboard */
     #kb-save-bar { position: fixed; left: 0; right: 0; bottom: var(--kb-gap, 0px); z-index: 40; display: none; align-items: center; gap: 10px;
@@ -801,7 +822,7 @@
     #act-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
     #act-toast span { flex: 1; min-width: 0; padding-inline-start: 8px; }
     #act-toast button { flex: 0 0 auto; min-height: 44px; min-width: 64px; border: 0; border-radius: 10px; background: #fff; color: #1e40af; font: inherit; font-weight: 800; cursor: pointer; }
-    body.upd-on:not(.kb-open):not(.exp-typing) #act-toast { bottom: calc(136px + env(safe-area-inset-bottom)); }
+    body.upd-on:not(.kb-open):not(.exp-typing) #act-toast { bottom: calc(var(--upd-h, 64px) + 84px + env(safe-area-inset-bottom)); }
     .today-card .t-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--card-border); }
     .today-card .t-row:first-of-type { border-top: none; }
     .today-card .t-time { flex: 0 0 48px; font-weight: 800; color: var(--primary); direction: ltr; text-align: center; font-size: 0.9rem; padding-top: 1px; }
@@ -1367,7 +1388,7 @@
           </div>
         </div>
       </div>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 77 · 08/12/2026 · 8353a1</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 78 · 25/12/2026 · dfb016</span></div>
     </div>
 
     <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
@@ -8485,14 +8506,18 @@ ${opts && opts.exec ? '' : creditSec}
         .catch(() => checkOfflineCopy()); // no internet right now – just report whether a copy is saved
     }
 
-    // ---------- Automatic update check (v71) ----------
+    // ---------- Update check (v71) + install prompt (v78) ----------
     // The hosted app (GitHub Pages) looks for a newer upload: when it starts, every time you come back to it, and every
     // 10 minutes while it stays open. The version is the number in the build stamp ("גרסה NN · date · hash").
-    // Coming back + newer + nothing half-typed or open: reload at once (everything saved is already in localStorage).
-    // Otherwise (app left open, unsaved input, a dialog...) a strip above the bottom bar offers "רענן".
-    // Loop guard: one automatic reload per new version per session; if the old page still comes back, the strip shows instead.
-    // Off the web (file://, a downloaded copy, tests) the check is off. Offline / errors / not newer: nothing happens.
-    const UPD_EVERY_MS = 10 * 60 * 1000, UPD_TRY = 'yudale_updTry', UPD_TAB = 'yudale_updTab', UPD_HIDE = 'yudale_updHide';
+    // v78: nothing reloads by itself any more. A newer version shows a card above the bottom bar: "🔄 גרסה N זמינה", the first
+    // line of its notes, and ✨ מה חדש (the notes of every version after the running one, newest first, from whatsnew.json),
+    // ⬇️ התקן (saves, then reloads into the new version on the same tab) and אחר כך (hidden for that version until the app is
+    // opened again). Something typed and not saved, or a dialog open: התקן warns once, a second tap installs anyway.
+    // Loop guard: at most two install tries per version per session; if the old page still comes back, the card goes away
+    // until the next open. After an install, the new version says "עודכן לגרסה N ✓" once.
+    // Off the web (file://, a downloaded copy) the check is off. Offline / errors / not newer: nothing happens.
+    const UPD_EVERY_MS = 10 * 60 * 1000, UPD_TRY = 'yudale_updTry', UPD_TAB = 'yudale_updTab', UPD_HIDE = 'yudale_updHide',
+          UPD_TRIES = 'yudale_updTries', UPD_LAST_RUN = 'yudale_lastRunVersion';
     const UPD_FIELDS = ['inp-amount', 'inp-note', 'suica-load-amount', 'new-hotel-name', 'new-hotel-address', 'new-hotel-price',
                         'bk-paste', 'new-res-name', 'inp-split-amount', 'inp-split-note', 'inp-new-person'];   // typed here = not saved yet
     const updVerText = t => { const m = /^\s*גרסה\s+(\d+)\s*·/.exec(String(t || '')); return m ? +m[1] : 0; };
@@ -8502,10 +8527,10 @@ ${opts && opts.exec ? '' : creditSec}
       set(k, v) { try { sessionStorage.setItem(k, String(v)); return sessionStorage.getItem(k) === String(v); } catch (_) { return false; } },
       del(k) { try { sessionStorage.removeItem(k); } catch (_) {} }
     };
-    let updRunning = 0, updInFlight = false, updTarget = 0;
+    let updRunning = 0, updInFlight = false, updTarget = 0, updNotes = null;   // updNotes: { upTo, list } for the card shown
     const updEnabled = () => /^https?:$/.test(location.protocol) && updRunning > 0 && typeof fetch === 'function';
 
-    // why an automatic reload would hurt right now ('' = safe)
+    // why installing right now would lose something ('' = safe)
     function updBusy() {
       if (document.querySelector('body > .overlay')) return 'dialog';               // any dialog: edit, wizard, Gemini preview, confirm, trip list…
       const bl = document.body.classList;
@@ -8523,35 +8548,92 @@ ${opts && opts.exec ? '' : creditSec}
       try { return typeof appData === 'undefined' || !appData ? true : persist() !== false; } catch (_) { return false; }
     }
     function updReload(target) {
-      if (!updFlush()) { showToast('⚠️ השמירה במכשיר נכשלה, אז האפליקציה לא רועננה. ייצאו גיבוי בהגדרות.', 'error'); return false; }
+      if (!updFlush()) { showToast('⚠️ השמירה במכשיר נכשלה, אז האפליקציה לא עודכנה. ייצאו גיבוי בהגדרות.', 'error'); return false; }
       if (!updSS.set(UPD_TRY, target)) return false;                                // no sessionStorage: no loop guard, so no reload
+      const tries = updTries(target) + 1;
+      updSS.set(UPD_TRIES, target + ':' + tries);
       const scr = document.querySelector('.screen.active');
       if (scr) updSS.set(UPD_TAB, scr.id.replace(/^screen-/, ''));
-      location.replace(location.pathname + '?v=' + target);                        // the query also asks the web cache for a fresh copy
+      // the query also asks the web cache for a fresh copy; a second try adds a unique part, in case a cache kept the first
+      location.replace(location.pathname + '?v=' + target + (tries > 1 ? '&r=' + Date.now().toString(36) : ''));
       return true;
     }
-    function updStrip(target) {
+    const updTries = target => { const m = /^(\d+):(\d+)$/.exec(updSS.get(UPD_TRIES) || ''); return m && +m[1] === target ? +m[2] : 0; };
+    // the release notes (whatsnew.json, next to index.html): versions after `from` up to `to`, newest first; null when unavailable
+    async function updFetchNotes(from, to) {
+      try {
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        const tm = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
+        const res = await fetch('whatsnew.json?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined });
+        clearTimeout(tm);
+        if (!res.ok) return null;
+        const d = await res.json();
+        const list = (d && Array.isArray(d.versions) ? d.versions : [])
+          .filter(x => x && Number.isInteger(x.v) && x.v > from && x.v <= to && Array.isArray(x.notes))
+          .map(x => ({ v: x.v, date: typeof x.date === 'string' ? x.date : '', notes: x.notes.filter(n => typeof n === 'string' && n.trim()).slice(0, 12) }))
+          .filter(x => x.notes.length)
+          .sort((a, b) => b.v - a.v);
+        return list.length ? list : null;
+      } catch (_) { return null; }
+    }
+    const updDate = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
+    const updNotesHtml = list => list.map(x => `<div class="upd-v"><b>גרסה ${x.v}${updDate(x.date) ? ' · ' + ltr(updDate(x.date)) : ''}</b><ul>${x.notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul></div>`).join('');
+    function updPromptHide() {
+      const p = document.getElementById('upd-prompt');
+      if (p) p.classList.remove('show');
+      document.body.classList.remove('upd-on');
+    }
+    function updSizeVar() {
+      const p = document.getElementById('upd-prompt');
+      if (p && p.classList.contains('show')) document.body.style.setProperty('--upd-h', Math.round(p.getBoundingClientRect().height) + 'px');
+    }
+    function updPrompt(target, notes) {
       updTarget = target;
-      if (+updSS.get(UPD_HIDE) >= target) return;                                  // closed with ✕ for this version, this session
-      let s = document.getElementById('upd-strip');
-      if (!s) {
-        s = document.createElement('div'); s.id = 'upd-strip'; s.setAttribute('role', 'status');
-        s.innerHTML = '<span class="upd-t">🔄 גרסה חדשה זמינה</span><button type="button" id="upd-go">רענן</button><button type="button" id="upd-x" aria-label="סגור">✕</button>';
-        document.body.appendChild(s);
-        s.querySelector('#upd-x').onclick = () => { updSS.set(UPD_HIDE, updTarget); s.classList.remove('show'); document.body.classList.remove('upd-on'); };
-        s.querySelector('#upd-go').onclick = () => {
-          const go = s.querySelector('#upd-go');
-          if (updBusy() && !s.dataset.sure) {                                       // something typed and not saved: say so once
-            s.dataset.sure = '1'; go.textContent = 'רענן בכל זאת';
-            showToast('יש כאן משהו שלא נשמר. שמרו אותו קודם, או הקישו שוב כדי לרענן בכל זאת.', 'warn');
+      if (+updSS.get(UPD_HIDE) >= target) return;                                  // "אחר כך" for this version, this session
+      let p = document.getElementById('upd-prompt');
+      if (!p) {
+        p = document.createElement('div'); p.id = 'upd-prompt';
+        p.setAttribute('role', 'region'); p.setAttribute('aria-labelledby', 'upd-tt'); p.setAttribute('aria-live', 'polite');
+        p.innerHTML = '<div class="upd-head"><span class="upd-ic" aria-hidden="true">🔄</span><div class="upd-tx"><b class="upd-tt" id="upd-tt"></b><span class="upd-sub"></span></div></div>' +
+          '<div class="upd-notes" id="upd-notes" hidden></div>' +
+          '<div class="upd-acts"><button type="button" class="upd-go" id="upd-go">⬇️ התקן</button>' +
+          '<button type="button" class="upd-more" id="upd-more" aria-expanded="false" aria-controls="upd-notes">✨ מה חדש</button>' +
+          '<button type="button" class="upd-later" id="upd-later">אחר כך</button></div>';
+        document.body.appendChild(p);
+        p.querySelector('#upd-later').onclick = () => { updSS.set(UPD_HIDE, updTarget); updPromptHide(); };
+        p.querySelector('#upd-more').onclick = () => {
+          const box = p.querySelector('#upd-notes'), b = p.querySelector('#upd-more');
+          box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden));
+          p.querySelector('.upd-sub').hidden = !box.hidden;                          // the list repeats the first line
+          b.textContent = box.hidden ? '✨ מה חדש' : '✨ הסתר';
+          updSizeVar();
+        };
+        p.querySelector('#upd-go').onclick = () => {
+          const go = p.querySelector('#upd-go');
+          if (updBusy() && !p.dataset.sure) {                                       // something typed and not saved: say so once
+            p.dataset.sure = '1'; go.textContent = '⬇️ התקן בכל זאת'; go.classList.add('sure');
+            showToast('יש כאן משהו שלא נשמר. שמרו אותו קודם, או הקישו שוב כדי להתקין בכל זאת.', 'warn');
             return;
           }
-          updReload(updTarget);
+          go.disabled = true;
+          if (!updReload(updTarget)) go.disabled = false;
         };
+        if (window.ResizeObserver) new ResizeObserver(updSizeVar).observe(p);
       }
-      s.classList.add('show'); document.body.classList.add('upd-on');
+      const changed = p.dataset.v !== String(target);
+      p.dataset.v = String(target);
+      p.querySelector('#upd-tt').textContent = `גרסה ${target} זמינה`;
+      const first = notes && notes[0] && notes[0].v === target ? notes[0].notes[0] : notes && notes[0] ? notes[0].notes[0] : '';
+      const sub = p.querySelector('.upd-sub'); sub.textContent = first || 'גרסה חדשה של האפליקציה מוכנה להתקנה.';
+      const box = p.querySelector('#upd-notes'), more = p.querySelector('#upd-more');
+      box.innerHTML = notes ? updNotesHtml(notes) : '';
+      more.hidden = !notes;
+      if (changed) { box.hidden = true; sub.hidden = false; more.setAttribute('aria-expanded', 'false'); more.textContent = '✨ מה חדש'; delete p.dataset.sure;
+        const go = p.querySelector('#upd-go'); go.textContent = '⬇️ התקן'; go.classList.remove('sure'); go.disabled = false; }
+      p.classList.add('show'); document.body.classList.add('upd-on');
+      updSizeVar();
     }
-    async function updCheck(mode) {                                                 // mode: 'resume' (start / back to the app) or 'timer'
+    async function updCheck() {
       if (!updEnabled() || updInFlight || navigator.onLine === false) return;
       updInFlight = true;
       let server = 0;
@@ -8562,27 +8644,48 @@ ${opts && opts.exec ? '' : creditSec}
         clearTimeout(tm);
         if (res.ok) server = updVerHtml(await res.text());
       } catch (_) { server = 0; }                                                    // offline, timeout, server error: try again later
-      updInFlight = false;
-      if (!(server > updRunning)) return;                                          // same, older or unreadable: nothing to do
-      const tried = +updSS.get(UPD_TRY) || 0;
-      if (mode === 'resume' && !document.hidden && tried < server && !updBusy() && updReload(server)) return;
-      updStrip(server);
+      try {
+        if (!(server > updRunning)) return;                                        // same, older or unreadable: nothing to do
+        if (+updSS.get(UPD_HIDE) >= server) return;                                // "אחר כך" for this version, this session
+        if (updTries(server) >= 2) return;                                         // loop guard: tried twice, the old page still came back
+        if (!updNotes || updNotes.upTo !== server) updNotes = { upTo: server, list: await updFetchNotes(updRunning, server) };
+        updPrompt(server, updNotes.list);
+      } finally { updInFlight = false; }
+    }
+    // the first start of a version that was just installed: "עודכן לגרסה N ✓" once (with ✨ מה חדש)
+    function updJustUpdated(fromUpdate) {
+      let last = 0;
+      try { last = parseInt(localStorage.getItem(UPD_LAST_RUN), 10) || 0; localStorage.setItem(UPD_LAST_RUN, String(updRunning)); } catch (_) { return; }
+      const was = last || (fromUpdate ? updRunning - 1 : 0);                        // from v77 (it kept no record): came back from an update reload
+      if (!(was && was < updRunning)) return;
+      setTimeout(() => {
+        if (!/^https?:$/.test(location.protocol)) { showToast(`עודכן לגרסה ${updRunning} ✓`); return; }
+        showActionToast(`עודכן לגרסה ${updRunning} ✓`, '✨ מה חדש', async () => {
+          const list = await updFetchNotes(was, updRunning);
+          if (!list) { showToast('לא ניתן לטעון את רשימת החידושים כרגע'); return; }
+          const ov = openDialog(`<h3>✨ מה חדש</h3><div class="upd-dlg">${updNotesHtml(list)}</div>
+            <div class="dialog-actions"><button class="primary-btn" data-act="ok">סגור</button></div>`);
+          ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
+        }, 7000);
+      }, 900);
     }
     function initUpdateCheck() {
       updRunning = updVerText((document.querySelector('[data-appver]') || {}).textContent);
       // back from an update reload: tidy the address, return to the tab that was open, forget the try once it worked
-      if (/[?&]v=\d+/.test(location.search)) {
-        try { const u = new URL(location.href); u.searchParams.delete('v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) {}
+      const fromUpdate = /[?&]v=\d+/.test(location.search) || (+updSS.get(UPD_TRY) || 0) === updRunning;
+      if (/[?&](v|r)=/.test(location.search)) {
+        try { const u = new URL(location.href); u.searchParams.delete('v'); u.searchParams.delete('r'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) {}
       }
       const tab = updSS.get(UPD_TAB); updSS.del(UPD_TAB);
       if (tab && tab !== 'home' && document.getElementById('screen-' + tab) && document.getElementById('nav-' + tab)) {
         try { switchTab(tab, document.getElementById('nav-' + tab)); } catch (_) {}
       } else if (tab === 'savings' && !savingsOpen()) { try { openSavings(); } catch (_) {} }   // v75: the pot has no tab of its own
-      if (updRunning && +updSS.get(UPD_TRY) <= updRunning) updSS.del(UPD_TRY);
+      if (updRunning && +updSS.get(UPD_TRY) <= updRunning) { updSS.del(UPD_TRY); updSS.del(UPD_TRIES); }
+      if (updRunning) updJustUpdated(fromUpdate);
       if (!updEnabled()) return;
-      setTimeout(() => updCheck('resume'), 2000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck('resume'); });
-      setInterval(() => { if (!document.hidden) updCheck('timer'); }, UPD_EVERY_MS);
+      setTimeout(() => updCheck(), 2000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(); });
+      setInterval(() => { if (!document.hidden) updCheck(); }, UPD_EVERY_MS);
     }
 
     function initPwa() {

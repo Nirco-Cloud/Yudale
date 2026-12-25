@@ -1,0 +1,82 @@
+🏨 Gemini Test Hotel | add=true | prepaid=true | 24–26 בנובמבר · 2 לילות · ⁦¥40,000⁩ · אישור GT-1 / שולם מראש (נרשם כהוצאה באשראי)
+🏨 Scheduled Test Lodge | add=true | prepaid=false | 26–28 בנובמבר · 2 לילות · ⁦¥52,000⁩ · אישור GT-2 / ℹ️ אין כתובת – הניווט ישתמש בשם המלון / 📅 יחויב ב-25/11/2026 / שולם מראש (נרשם כהוצאה באשראי)
+🎟️ Test Tower Tickets | add=true | prepaid=true | 23/11 10:00 · ⁦¥6,000⁩ · אישור GT-3 / שולם מראש (נרשם כהוצאה באשראי)
+🍽️ Test Kaiseki | add=true | prepaid=false | 23/11 19:00 · ⁦¥30,000⁩ · אישור GT-4 / 📅 יחויב ב-22/11/2026 / שולם מראש (נרשם כהוצאה באשראי)
+📶 Test eSIM 10GB | add=true | prepaid=- | SimSample · נקנה 01/11 · מכסה 10/11–24/11 · ⁦$18⁩ · אישור GT-5 / 🧾 תירשם כהוצאה ששולמה (אשראי) ב-🛡️ ביטוח ושירותים
+🅿️ Test Airport Parking | add=false | prepaid=- | בלי תאריך קנייה (יירשם להיום) · ⁦₪220⁩ · אישור GT-6 / 📅 יחויב ב-24/11/2026 · עוד לא חויב: סמנו רק אם כבר חויב, ואז תירשם כהוצאה (אשראי) ב-🛡️ ביטוח ושירותים
+✈️ FX101 TLV→NRT | add=false (blocked) | prepaid=- | 10/11 06:30 · ⁦$2,400⁩ · אישור FXR777 / ⛔ כבר קיים ברשימה
+
+{
+ "hotels": [
+  {
+   "name": "Gemini Test Hotel",
+   "checkIn": "2026-11-24",
+   "checkOut": "2026-11-26",
+   "basePrice": 40000,
+   "currency": "JPY",
+   "paid": true,
+   "finalPrice": 40000,
+   "payment": "אשראי",
+   "confirmation": "GT-1"
+  },
+  {
+   "name": "Scheduled Test Lodge",
+   "checkIn": "2026-11-26",
+   "checkOut": "2026-11-28",
+   "basePrice": 52000,
+   "currency": "JPY",
+   "paid": false,
+   "finalPrice": null,
+   "chargeDate": "2026-11-25",
+   "confirmation": "GT-2"
+  }
+ ],
+ "reservations": [
+  {
+   "kind": "activity",
+   "name": "Test Tower Tickets",
+   "date": "2026-11-23",
+   "time": "10:00",
+   "price": 6000,
+   "currency": "JPY",
+   "bookedOn": "2026-10-01",
+   "confirmation": "GT-3"
+  },
+  {
+   "kind": "activity",
+   "name": "Test Kaiseki",
+   "date": "2026-11-23",
+   "time": "19:00",
+   "price": 30000,
+   "currency": "JPY",
+   "chargeDate": "2026-11-22",
+   "confirmation": "GT-4"
+  }
+ ],
+ "expenses": [
+  {
+   "amount": 18,
+   "currency": "USD",
+   "category": "ביטוח ושירותים",
+   "payment": "אשראי",
+   "note": "Test eSIM 10GB · SimSample · מכסה 10/11–24/11",
+   "date": "2026-11-01T10:00:00.000Z"
+  },
+  {
+   "amount": 6000,
+   "currency": "JPY",
+   "category": "אטרקציות",
+   "payment": "אשראי",
+   "note": "Test Tower Tickets",
+   "date": "2026-10-01T09:00:00.000Z"
+  },
+  {
+   "amount": 40000,
+   "currency": "JPY",
+   "category": "מלון",
+   "payment": "אשראי",
+   "note": "חיוב מלון: Gemini Test Hotel",
+   "date": "2026-11-24T10:00:00.000Z"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+dev/tests/snapshots/*.actual
+node_modules/
+*.backup.json
+yudale_*.json
+__pycache__/

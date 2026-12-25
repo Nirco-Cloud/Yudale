@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>יפן 2026 · דוח טיול</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--primary:#2563eb;--green:#059669;--amber:#d97706;--soft:#f9fafb}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f19;--card:#1c212e;--line:#2a3142;--text:#f3f4f6;--muted:#9ca3af;--primary:#3b82f6;--green:#10b981;--amber:#f59e0b;--soft:#11151f}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;padding:16px}
+.wrap{max-width:820px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:1.5rem;color:var(--primary)}
+.meta{color:var(--muted);font-size:.85rem}
+.print{border:0;background:var(--primary);color:#fff;font:inherit;font-weight:700;padding:10px 16px;border-radius:999px;cursor:pointer;min-height:44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+h2{font-size:1.1rem;margin-bottom:10px}
+h3{font-size:.95rem;margin:14px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi small{display:block;color:var(--muted);font-size:.75rem}.kpi b{font-size:1.15rem;direction:ltr;display:inline-block}.kpi span{display:block;color:var(--muted);font-size:.72rem}
+.sumgrid{display:grid;grid-template-columns:170px 1fr;gap:14px;align-items:center}
+.donut{width:160px;height:160px}.d-k{font-size:11px;fill:var(--muted)}.d-v{font-size:15px;font-weight:800;fill:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{color:var(--muted);font-weight:600;font-size:.75rem;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+tr:last-child td{border-bottom:0}
+.amt{text-align:left;white-space:nowrap;direction:ltr;unicode-bidi:plaintext}
+.c{text-align:center}.avg{color:var(--green);font-weight:700}
+.cats .cn{white-space:nowrap}.cats .ca{min-width:120px}.cats .ca b{white-space:nowrap}.cats .ca small{display:block;color:var(--muted);font-weight:400;font-size:.78em;line-height:1.3}
+.ils{color:var(--muted);font-size:.8em}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+.sub{color:var(--muted);font-size:.75rem}
+.ok{color:var(--green);font-weight:700}.pend{color:var(--amber);font-weight:700;font-size:.8em}
+a{text-decoration:none}
+.note{color:var(--muted);font-size:.75rem;margin-top:8px}
+.day{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;break-inside:avoid}
+.day.today{border-color:var(--primary)}
+.day-h{display:flex;align-items:center;gap:8px}
+.dn{width:24px;height:24px;border-radius:50%;background:var(--soft);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--muted)}
+.dt{margin-inline-start:auto;font-weight:800;direction:ltr}
+.chip{background:var(--primary);color:#fff;border-radius:999px;font-size:.68rem;padding:1px 8px;font-weight:700}
+.bar{height:8px;border-radius:99px;background:var(--soft);margin:8px 0 4px;overflow:hidden}
+.bar span{display:flex;height:100%;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%}
+.items td{border-bottom:1px dashed var(--line)}.items .ic{width:24px}.items .pay{color:var(--muted);font-size:.75rem;white-space:nowrap}
+.items tr.muted td{color:var(--muted)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tag{font-size:.65rem;border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.none{color:var(--muted);font-size:.8rem;margin-top:4px}
+.rf td,.rf .amt,.cl.rf{color:var(--green)}
+.cats{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;align-items:center}.cl{white-space:nowrap;direction:ltr;unicode-bidi:isolate}.cats .sub{margin-inline-start:auto}
+.foot{color:var(--muted);font-size:.72rem;text-align:center;margin:12px 0 24px}
+@media (max-width:520px){.sumgrid{grid-template-columns:1fr;justify-items:center}.items .pay{display:none}
+  /* category table on a phone: one block per category instead of five cramped columns */
+  .sumgrid .cats,.cats tbody{display:block;width:100%;justify-self:stretch}
+  .cats tr:first-child{display:none}
+  .cats tr{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .cats tr:last-child{border-bottom:0}
+  .cats td{border:0;padding:0}
+  .cats .cn{grid-row:1;grid-column:1;font-weight:700;font-size:.95rem}
+  .cats .ci{grid-row:1;grid-column:2;font-weight:800;font-size:.95rem}
+  .cats .co{grid-row:2;grid-column:1;text-align:right;color:var(--muted);white-space:normal}
+  .cats .cp{grid-row:2;grid-column:2;text-align:left;color:var(--muted)}
+  .cats .ca{grid-row:3;grid-column:1/-1;min-width:0}
+  .cats .ca b::before{content:"ממוצע: "}
+  table{font-size:.8rem}th,td{padding:6px 3px}.amt .ils{display:block}.res-t td:nth-child(2){min-width:0}}
+@page{size:A4;margin:12mm}
+@media print{
+  :root{--bg:#fff;--card:#fff;--line:#d1d5db;--text:#111;--muted:#555;--primary:#1d4ed8;--green:#047857;--amber:#b45309;--soft:#f5f5f5}
+  body{padding:0;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print{display:none}.wrap{max-width:none}
+  .card{border:0;padding:0;margin-bottom:10mm;border-radius:0}
+  .page{break-before:page}
+  tr,.kpi,.day,.sumgrid{break-inside:avoid}
+  a{color:inherit}
+}
+</style></head><body><div class="wrap">
+<div class="top"><div><h1>🇯🇵 יפן 2026</h1>
+<div class="meta">10/11 – 24/11 · הופק 20/11 09:30</div></div>
+<button class="print" onclick="window.print()">🖨️ הדפסה / שמירה כ-PDF</button></div>
+
+<section class="card"><h2>📊 סיכום</h2>
+<div class="kpis">
+<div class="kpi"><small>סה"כ הוצאות</small><b>₪11,312</b><span>כולל הזמנות · אחרי זיכויים</span></div>
+<div class="kpi"><small>ממוצע ליום בטיול</small><b>₪50</b><span>11 ימים · בלי הזמנות</span></div>
+<div class="kpi"><small>הזמנות</small><b>₪10,413</b><span>2 חיובים</span></div>
+<div class="kpi"><small>יתרות</small><b>¥41,000</b><span>LAYA ¥20,000 · Suica ¥3,000</span></div>
+</div>
+<div class="sumgrid"><svg viewBox="0 0 160 160" class="donut" aria-hidden="true"><path d="M 80.00 10.00 A 70 70 0 0 1 85.51 10.22 L 83.46 36.14 A 44 44 0 0 0 80.00 36.00 Z" fill="#2a78d6"/><path d="M 85.51 10.22 A 70 70 0 0 1 96.08 11.87 L 90.11 37.18 A 44 44 0 0 0 83.46 36.14 Z" fill="#eb6834"/><path d="M 96.08 11.87 A 70 70 0 1 1 17.67 48.13 L 40.82 59.97 A 44 44 0 1 0 90.11 37.18 Z" fill="#1baf7a"/><path d="M 17.67 48.13 A 70 70 0 0 1 62.34 12.26 L 68.90 37.42 A 44 44 0 0 0 40.82 59.97 Z" fill="#eda100"/><path d="M 62.34 12.26 A 70 70 0 0 1 66.51 11.31 L 71.52 36.82 A 44 44 0 0 0 68.90 37.42 Z" fill="#8b5cf6"/><path d="M 66.51 11.31 A 70 70 0 0 1 80.00 10.00 L 80.00 36.00 A 44 44 0 0 0 71.52 36.82 Z" fill="#64748b"/><text x="80" y="76" text-anchor="middle" class="d-k">סה"כ</text><text x="80" y="96" text-anchor="middle" class="d-v">₪11,312</text></svg><table class="cats"><tr><th>קטגוריה</th><th class="amt">סכום</th><th class="amt">₪</th><th class="c">%</th><th>ממוצע</th></tr><tr><td class="cn"><i class="dot" style="background:#2a78d6"></i>🍜 אוכל</td>
+        <td class="amt co">¥5,800</td><td class="amt ci">₪142</td><td class="c cp">1%</td><td class="avg ca"><b>₪13 ליום</b></td></tr><tr><td class="cn"><i class="dot" style="background:#eb6834"></i>🛍️ קניות</td>
+        <td class="amt co">¥3,950 + €45</td><td class="amt ci">₪276</td><td class="c cp">2%</td><td class="avg ca"><b>₪25 ליום</b></td></tr><tr><td class="cn"><i class="dot" style="background:#1baf7a"></i>🚄 תחבורה</td>
+        <td class="amt co">¥2,000 + $2,400</td><td class="amt ci">₪8,940</td><td class="c cp">79%</td><td class="avg ca"><b>₪4 ליום</b><small>מתוך ₪49 (בלי טיסות והזמנות)</small></td></tr><tr><td class="cn"><i class="dot" style="background:#eda100"></i>🏨 מלון</td>
+        <td class="amt co">¥61,200</td><td class="amt ci">₪1,522</td><td class="c cp">13%</td><td class="avg ca"><b>₪380 ללילה</b><small>4 לילות</small></td></tr><tr><td class="cn"><i class="dot" style="background:#8b5cf6"></i>🎟️ אטרקציות</td>
+        <td class="amt co">¥4,500</td><td class="amt ci">₪110</td><td class="c cp">1%</td><td class="avg ca"><b>₪10 ליום</b></td></tr><tr><td class="cn"><i class="dot" style="background:#64748b"></i>🛡️ ביטוח ושירותים</td>
+        <td class="amt co">₪350</td><td class="amt ci">₪350</td><td class="c cp">3%</td><td class="avg ca">—</td></tr><tr class="rf"><td class="cn"><i class="dot" style="background:#059669"></i>↩️ זיכוי</td>
+        <td class="amt co">-¥1,200</td><td class="amt ci">-₪29</td><td class="c cp">—</td><td class="avg ca">—</td></tr></table></div>
+<div class="note">הממוצע ליום מחושב על ימי הטיול עד היום, בלי הזמנות (טיסות, מלונות, רכב, כרטיסים) ובלי קניות מלפני הטיול. במלונות: ממוצע ללילה. סכומים בשקלים כוללים עמלת אשראי.</div>
+</section>
+
+<section class="card page"><h2>📅 יום אחר יום</h2>
+<h3>🧾 לפני הטיול</h3><table class="items"><tr><td class="ic">🛡️</td><td>ביטוח נסיעות · Sample Insure · 10/11–24/11</td><td class="pay">01/09</td><td class="amt">₪350</td></tr></table>
+<div class="day">
+          <div class="day-h"><span class="dn">1</span><b>יום ג׳ · 10/11</b><span class="dt">—</span></div>
+          
+          <table class="items"><tr class="muted"><td class="ic">🏨</td><td>חיוב מלון: Fixture Inn Tokyo <span class="tag">הזמנה</span></td><td class="pay">אשראי</td><td class="amt">¥61,200 <span class="ils">(₪1,522)</span></td></tr></table>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">2</span><b>יום ד׳ · 11/11</b><span class="dt">₪127</span></div>
+          <div class="bar"><span style="width:71.5%"><i style="background:#2a78d6;flex:78.40 0 0"></i><i style="background:#1baf7a;flex:49.00 0 0"></i></span></div>
+          <table class="items"><tr class=""><td class="ic">🍜</td><td>ארוחת ערב</td><td class="pay">מזומן</td><td class="amt">¥3,200 <span class="ils">(₪78)</span></td></tr><tr class=""><td class="ic">🚄</td><td>רכבת מקומית</td><td class="pay">Suica</td><td class="amt">¥2,000 <span class="ils">(₪49)</span></td></tr></table>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">3</span><b>יום ה׳ · 12/11</b><span class="dt">₪69</span></div>
+          <div class="bar"><span style="width:38.6%"><i style="background:#eb6834;flex:98.23 0 0"></i></span></div>
+          <table class="items"><tr class=""><td class="ic">🛍️</td><td>ארוחת קבוצה</td><td class="pay">אשראי</td><td class="amt">¥3,950 <span class="ils">(₪98)</span> <span class="ils">🤝 מתוך ¥15,800</span></td></tr><tr class=""><td class="ic">↩️</td><td>החזר מס</td><td class="pay">מזומן</td><td class="amt">-¥1,200 <span class="ils">(-₪29)</span></td></tr></table>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">4</span><b>יום ו׳ · 13/11</b><span class="dt">₪110</span></div>
+          <div class="bar"><span style="width:61.9%"><i style="background:#8b5cf6;flex:110.25 0 0"></i></span></div>
+          <table class="items"><tr class=""><td class="ic">🎟️</td><td>מוזיאון דוגמה</td><td class="pay">LAYA</td><td class="amt">¥4,500 <span class="ils">(₪110)</span></td></tr></table>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">5</span><b>יום ש׳ · 14/11</b><span class="dt">—</span></div>
+          
+          <div class="none">אין הוצאות</div>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">6</span><b>יום א׳ · 15/11</b><span class="dt">—</span></div>
+          
+          <div class="none">אין הוצאות</div>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">7</span><b>יום ב׳ · 16/11</b><span class="dt">—</span></div>
+          
+          <div class="none">אין הוצאות</div>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">8</span><b>יום ג׳ · 17/11</b><span class="dt">—</span></div>
+          
+          <div class="none">אין הוצאות</div>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">9</span><b>יום ד׳ · 18/11</b><span class="dt">—</span></div>
+          
+          <div class="none">אין הוצאות</div>
+        </div><div class="day">
+          <div class="day-h"><span class="dn">10</span><b>יום ה׳ · 19/11</b><span class="dt">₪178</span></div>
+          <div class="bar"><span style="width:100.0%"><i style="background:#eb6834;flex:178.13 0 0"></i></span></div>
+          <table class="items"><tr class=""><td class="ic">🛍️</td><td>ספר אמנות (אונליין)</td><td class="pay">אשראי</td><td class="amt">€45 <span class="ils">(₪178)</span></td></tr></table>
+        </div><div class="day today">
+          <div class="day-h"><span class="dn">11</span><b>יום ו׳ · 20/11</b><span class="chip">היום</span><span class="dt">₪64</span></div>
+          <div class="bar"><span style="width:35.8%"><i style="background:#2a78d6;flex:63.70 0 0"></i></span></div>
+          <table class="items"><tr class=""><td class="ic">🍜</td><td>ראמן בתחנה</td><td class="pay">מזומן</td><td class="amt">¥2,600 <span class="ils">(₪64)</span></td></tr></table>
+        </div>
+</section>
+
+<section class="card page"><h2>🏨 הזמנות</h2>
+<h3>מלונות</h3><div class="tw"><table><tr><th>מלון</th><th>תאריכים</th><th class="c">לילות</th><th>סטטוס</th><th class="amt">סכום</th></tr><tr><td><b>Fixture Inn Tokyo</b> <a href="https://www.google.com/maps/dir/?api=1&amp;destination=1-2-3%20Example-cho%2C%20Tokyo" target="_blank" rel="noopener">🧭</a><div class="sub">אישור FXH-1001</div></td>
+          <td>10–14 בנובמבר</td><td class="c">4</td>
+          <td><span class="ok">✔ חויב</span></td><td class="amt">¥61,200 <span class="ils">(₪1,522)</span></td></tr><tr><td><b>Sample Ryokan</b> <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Sample%20Ryokan%2C%20Sampleton" target="_blank" rel="noopener">🧭</a><div class="sub">אישור FXH-2002</div></td>
+          <td>14–17 בנובמבר</td><td class="c">3</td>
+          <td><span class="pend">⏳ ממתין</span></td><td class="amt">¥85,000 <span class="ils">(₪2,083)</span></td></tr><tr><td><b>Demo Hotel Osaka</b> <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Demo%20Hotel%20Osaka" target="_blank" rel="noopener">🧭</a></td>
+          <td>17–24 בנובמבר</td><td class="c">7</td>
+          <td><span class="pend">⏳ ממתין</span></td><td class="amt">€900 <span class="ils">(₪3,510)</span></td></tr></table></div>
+<h3>טיסות, רכב והזמנות נוספות</h3><div class="tw"><table class="res-t"><tr><th>תאריך</th><th>הזמנה</th><th class="amt">סכום</th></tr><tr><td>10/11<div class="sub">06:30</div></td><td><b><bdi>✈️ FX101 TLV→NRT</bdi></b><div class="sub"><bdi>נחיתה 23:10</bdi> · <bdi>Example Air</bdi> · <bdi>2 נוסעים</bdi> · <bdi>אישור FXR777</bdi></div></td><td class="amt">$2,400 <span class="ils">(₪8,891)</span> <span class="ok">✔</span></td></tr><tr><td>21/11<div class="sub">19:00</div></td><td><b><bdi>🍽️ Example Sushi Bar</bdi></b> <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Example%20Sushi%20Bar" target="_blank" rel="noopener">🧭</a><div class="sub"><bdi>4 אנשים</bdi></div></td><td class="amt">¥24,000 <span class="pend">לתשלום</span></td></tr><tr><td>22/11<div class="sub">09:00</div></td><td><b><bdi>🎟️ Demo Walking Tour</bdi></b> <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Demo%20Walking%20Tour%2C%20Sampleton" target="_blank" rel="noopener">🧭</a></td><td class="amt">—</td></tr><tr><td>24/11<div class="sub">11:00</div></td><td><b><bdi>✈️ FX102 NRT→TLV</bdi></b><div class="sub"><bdi>נחיתה 18:40</bdi> · <bdi>Example Air</bdi> · <bdi>2 נוסעים</bdi> · <bdi>אישור FXR777</bdi></div></td><td class="amt"><span class="sub">כלול ב-FX101</span></td></tr></table></div>
+
+</section>
+<section class="card page"><h2>💳 חיובי אשראי</h2>
+<div class="sub">סה"כ ≈ <b>₪11,334</b> · $2,400 + ₪350 + ¥77,000 + €45 · 5 חיובים · כולל עמלת אשראי, לפי השער</div>
+<div class="sub">בזמן הטיול ₪2,093 · לפני הטיול ₪9,241 · חויבו עד 02/11 · יחויב ב-02/12: ₪2,093 · מזה החלק של האחרים ₪295 (נכנס לקיזוזים)</div><div class="sub">⚖️ מאזן הקיזוזים: דנה ויוסי חייבים לכם ¥3,950 (≈ ₪97 לפי השער היום)</div><div class="sub">⚖️ מאזן הקיזוזים: חוב של מיכל אליכם ¥3,950 (≈ ₪97 לפי השער היום)</div><div class="sub">⚖️ מאזן הקיזוזים: אתם חייבים לרון ¥2,500 (≈ ₪61 לפי השער היום)</div>
+<div class="tw"><table class="items"><tr><th>תאריך</th><th>תיאור</th><th class="amt">חיוב</th></tr><tr class="muted"><td>01/06</td><td>🚄 טיסה FX101 TLV→NRT <span class="ils">· לפני הטיול</span> <span class="ils">· ✓ חויב</span></td><td class="amt">$2,400 <span class="ils">(₪8,891)</span></td></tr><tr class="muted"><td>01/09</td><td>🛡️ ביטוח נסיעות · Sample Insure · 10/11–24/11 <span class="ils">· לפני הטיול</span> <span class="ils">· ✓ חויב</span></td><td class="amt">₪350</td></tr><tr><td>10/11</td><td>🏨 חיוב מלון: Fixture Inn Tokyo</td><td class="amt">¥61,200 <span class="ils">(₪1,522)</span></td></tr><tr><td>12/11</td><td>🛍️ ארוחת קבוצה<div class="ils">🤝 החלק של האחרים ¥11,850 · נכנס לקיזוזים</div></td><td class="amt">¥15,800 <span class="ils">(₪393)</span></td></tr><tr><td>19/11</td><td>🛍️ ספר אמנות (אונליין)</td><td class="amt">€45 <span class="ils">(₪178)</span></td></tr></table></div>
+</section>
+
+<div class="foot">יפן 2026 · יודל'ה · גרסה NN · DATE · HASH</div>
+</div></body></html>
