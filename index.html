@@ -619,6 +619,7 @@
     .share-box { margin: 8px 0 4px; }
     .share-toggle { width: 100%; text-align: start; font: inherit; font-weight: 700; font-size: 0.88rem; color: var(--text-main); background: var(--input-bg);
       border: 1px dashed var(--card-border); border-radius: 12px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+    .share-toggle:disabled { cursor: not-allowed; border-style: solid; color: var(--text-muted); }
     .share-toggle.on { border-style: solid; border-color: var(--primary); background: rgba(37, 99, 235, 0.08); }
     .share-toggle small { font-weight: 500; color: var(--text-muted); }
     .share-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .share-row .chip-btn { padding: 8px 10px; font-size: 0.8rem; flex: 1 1 auto; }
@@ -1443,7 +1444,7 @@
           </div>
         </div>
       </div>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 79 · 28/12/2026 · 1c985a</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 79 · 28/12/2026 · 9eab2f</span></div>
     </div>
 
     <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
@@ -1883,6 +1884,7 @@
       // v79: a copy of another couple's shared expense (🔗 קיזוז משותף) counts only our share; a broken copy is dropped (rebuilt from the sync data)
       out.expenses = out.expenses.filter(e => !e.sxm || (e.amount > 0 && validNum(e.sxMine) && e.sxMine >= 0 && e.sxMine <= e.amount && typeof e.sx === 'string'));
       out.expenses.forEach(e => { if (e.sxm) { e.sxm = 1; delete e.shared; } });
+      { const seen = new Set(); out.expenses = out.expenses.filter(e => !e.sxm || (!seen.has(e.sx) && seen.add(e.sx))); }   // one copy per shared item
       { const sy = d.sync ? normSync(d.sync) : null; if (sy) out.sync = sy; }   // v79: only trips that were paired have it
       const seenHotelIds = new Set();
       out.hotels = (Array.isArray(d.hotels) ? d.hotels : base.hotels)
@@ -1958,6 +1960,7 @@
     function initApp() {
       buildCurrencySelect();
       appData = loadData();
+      if (appData.sync) { try { sxMaterialize(); } catch (e) { console.error(e); } }   // v79: the settlement rows of the shared items (not stored, see persist)
       repairTicketDates();
       initConverter();
       wallet(); // make sure the current currency has a wallet
@@ -1988,7 +1991,8 @@
       // an expense whose currency was changed takes today's rate of its new currency (its old stored rate was for the old one)
       if (appData && Array.isArray(appData.expenses)) appData.expenses.forEach(e => { if (e.rate && e.rate.cur !== undefined && e.rate.cur !== e.currency) stampRate(e); });
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        // v79: the settlement rows made from the shared items (sxd) are rebuilt from them on every start, so they are not stored twice
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData && appData.sync ? { ...appData, splits: appData.splits.filter(x => !x.sxd) } : appData));
         persistFailed = false;
         if (appData.sync) { try { syncSoon(); } catch (_) { /* not ready yet */ } }   // v79: a change of a shared expense goes up right away
         const b = document.getElementById('storage-banner'); if (b) b.remove();
@@ -2003,7 +2007,7 @@
     // another tab/window changed the data: take it instead of overwriting it with stale data on the next save
     window.addEventListener('storage', e => {
       if (e.key !== STORAGE_KEY || !e.newValue || typeof appData === 'undefined') return;
-      try { appData = normalize(JSON.parse(e.newValue)); wallet(); renderAll(); } catch (_) {}
+      try { appData = normalize(JSON.parse(e.newValue)); wallet(); if (appData.sync) sxMaterialize(); renderAll(); } catch (_) {}
     });
     function notifyDialog(title, text) {
       const ov = openDialog(`<h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p><div class="dialog-actions"><button class="primary-btn" data-act="ok">הבנתי</button></div>`);
@@ -2563,7 +2567,7 @@
       if (Math.round(amount * Math.pow(10, rateOf(code).decimals)) === 0) { showMsg('expense-msg', 'הסכום קטן מדי עבור המטבע', 'error'); return; }
       const dayIso = expDayIso();
       if (!ISO_DATE.test(dayIso)) { showMsg('expense-msg', 'אנא בחר תאריך', 'error'); return; }
-      if (isSolo() || refund) shareSt = { on: false, partner: '', repaid: 'no' };   // traveling alone / a refund: a share left on earlier never applies
+      if (isSolo() || refund || sxShareBlock()) shareSt = { on: false, partner: '', repaid: 'no' };   // traveling alone / a refund / v79: left the shared group: a share left on earlier never applies
       if (shareSt.on && !splitCounterparts().length) { showMsg('expense-msg', 'להוצאה משותפת: הוסיפו קודם שמות בהגדרות', 'error'); return; }
       if (shareMissing(shareSt)) { showMsg('expense-msg', 'בחרו עבור מי שילמתם', 'error'); return; }
       if (!guardOk) {   // a day outside the open trip that another trip covers: ask which trip it belongs to
@@ -2841,8 +2845,19 @@
         group: isGroup() || parties.length > 1, parties };   // an expense split between several parties always opens in the group view
     }
     // The "I paid for others too" block, used in the add form, in the edit dialog and when recording a booking's payment
+    // v79: after leaving the 🔗 group (or once it ended) a new expense can't be marked shared in that trip: it would reach no one
+    function sxShareBlock() {
+      const s = typeof appData === 'object' && appData && appData.sync;
+      if (!s || !s.ended) return '';
+      return (s.ended === 'left' ? 'עזבתם את הקבוצה של הקיזוז המשותף' : 'הקבוצה של הקיזוז המשותף הסתיימה') + ', ולכן בטיול הזה אי אפשר לסמן הוצאה משותפת חדשה.';
+    }
     function renderShareInto(el, st, amountOf, code) {
       if (isSolo()) { el.innerHTML = ''; return; }   // traveling alone: no shared expenses (existing ones stay as they are)
+      const blk = sxShareBlock();
+      if (blk && !st.on) {   // an expense that is already shared keeps its parts (they stay on this phone)
+        el.innerHTML = `<button type="button" class="share-toggle" data-sh="toggle" disabled aria-disabled="true">🤝 שילמתי גם עבור אחרים</button><p class="share-note">🔒 ${escapeHtml(blk)}</p>`;
+        return;
+      }
       if (isGroup() && !st.group) { st.group = true; st.parties = st.on && st.partner ? [{ partner: st.partner, repaid: st.repaid || 'no' }] : []; }
       if (st.group) { renderGroupShare(el, st, amountOf, code); return; }
       const partners = splitCounterparts();
@@ -7040,10 +7055,10 @@ Rules:
     function importAllTrips(parsed) {
       const { allTrips, ...openRaw } = parsed;
       let open;
-      try { open = normalize(openRaw); withTrip(open, () => wallet()); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
+      try { open = normalize(sxImportClean(openRaw)); withTrip(open, () => wallet()); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
       const fileTrips = (Array.isArray(allTrips.trips) ? allTrips.trips : []).map(x => {
         if (!x || !x.id) return null;
-        const json = x.data && typeof x.data === 'object' ? JSON.stringify(x.data) : typeof x.json === 'string' ? x.json : null;
+        const json = x.data && typeof x.data === 'object' ? JSON.stringify(sxImportClean(x.data)) : typeof x.json === 'string' ? sxImportCleanJson(x.json) : null;   // v79: no sync token / key from a file
         if (!json) return null;
         const t = { id: String(x.id), title: String(x.title || 'טיול'), slug: String(x.slug || ''), at: x.at || new Date().toISOString(), json };
         if (x.copy) t.copy = true;
@@ -7677,7 +7692,7 @@ ${opts && opts.exec ? '' : creditSec}
           ['expenses', 'settings', 'balances', 'hotels', 'splits'].some(k => k in parsed);
         if (!looksRight) { showMsg('settings-msg', 'זה לא קובץ גיבוי של האפליקציה', 'error'); return; }
         let data;
-        try { data = normalize(parsed); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
+        try { data = normalize(sxImportClean(parsed)); } catch (e) { showMsg('settings-msg', 'מבנה הקובץ לא תקין', 'error'); return; }
         confirmDialog({
           title: 'ייבוא גיבוי',
           text: `הגיבוי מכיל ${heN(data.expenses.length, 'הוצאה אחת', 'הוצאות')}, ${heN(realHotels(data).length, 'מלון אחד', 'מלונות')}, ${heN(orderCount(data.reservations), 'הזמנה אחת', 'הזמנות')} ו${data.splits.length === 1 ? 'קיזוז אחד' : `-${data.splits.length} קיזוזים`}. הנתונים הנוכחיים יוחלפו. להמשיך?`,
@@ -8881,7 +8896,9 @@ ${opts && opts.exec ? '' : creditSec}
     //   ended: '' | 'left' | 'removed', pre: [expense ids that existed at pairing: never uploaded], own: [items made on this phone],
     //   items: { id: event + {seq, p} } (merged state), queue: [{ cid, ev }] (waiting for upload), devices: [...] }
     //   * token and key never go into backup files or exports: a restored phone pairs again with "📱 הוסף טלפון שני שלנו".
-    // An event (inside the ciphertext): { v: 1, id, k: party | expense | payment | flag | confirm | tripmeta, by: partyId, at, del?, d }
+    // An event (inside the ciphertext): { v: 1, id, k: party | expense | payment | flag | confirm | tripmeta | unpay, by: partyId, at, del?, d }
+    //   unpay (id u:<payment>): the payer asks to remove a payment the receiver already confirmed; it goes only when the receiver
+    //   agrees (confirm with rm: 'yes'), until then it keeps counting. A confirmed payment is never deleted by its payer alone.
     // Merge: per item last-writer-wins by (at, seq). An op counts only when the server's deviceId for it belongs to the author's
     // party (the first op of an item makes its author; flags only from the other side; confirmations only from the receiver).
     // Items from other phones become read-only local copies (expenses with sxm, settlement entries with sxd), so every total,
@@ -8891,7 +8908,8 @@ ${opts && opts.exec ? '' : creditSec}
     const SYNC_PENDING_KEY = 'yudaleSyncPending';   // a join that reached the server but was not finished on this phone yet
     const SYNC_EVERY_MS = 120000, SYNC_TIMEOUT_MS = 15000, SYNC_INVITE_MS = 600000, SYNC_RETENTION_DAYS = 90;
     const SX_PAY = 'קיזוז משותף';                  // the "payment" of an expense another couple paid (no wallet, no card fee)
-    const SX_KINDS = ['party', 'expense', 'payment', 'flag', 'confirm', 'tripmeta'];
+    const SX_KINDS = ['party', 'expense', 'payment', 'flag', 'confirm', 'tripmeta', 'unpay'];
+    const SX_NEW = 'זוג חדש';                       // a couple whose phone joined but whose name has not arrived yet
     const SX_ID = /^[A-Za-z0-9_-]{1,64}$/;
     const SX_PRIV = 'מוצפן. מסונכרנות רק הוצאות משותפות ותשלומים בינינו. נמחק מהשרת 90 יום אחרי סוף הטיול.';
     const SX_PRE_NOTE = 'הוצאות משותפות שרשמתם לפני החיבור יישארו רק אצלכם ולא ייכנסו לקיזוז המשותף.';
@@ -8933,7 +8951,8 @@ ${opts && opts.exec ? '' : creditSec}
         }
         case 'payment': return d.from === ev.by && SX_ID.test(d.to || '') && d.to !== d.from && amt(d.amt) && cur(d.cur) && (d.how === 'bit' || d.how === 'cash') && sxDate(d.date) && txt(d.note || '', 120);
         case 'flag': return typeof d.target === 'string' && ev.id === 'f:' + d.target + ':' + ev.by && typeof d.on === 'boolean';
-        case 'confirm': return typeof d.target === 'string' && ev.id === 'c:' + d.target && typeof d.ok === 'boolean' && sxNum(d.pv);
+        case 'confirm': return typeof d.target === 'string' && ev.id === 'c:' + d.target && typeof d.ok === 'boolean' && sxNum(d.pv) && (d.rm === undefined || d.rm === 'yes' || d.rm === 'no');
+        case 'unpay': return typeof d.target === 'string' && ev.id === 'u:' + d.target && typeof d.on === 'boolean';
       }
       return false;
     }
@@ -8953,6 +8972,7 @@ ${opts && opts.exec ? '' : creditSec}
         if (!sxValid(it) || it.id !== k) return;
         o.items[k] = { ...it, seq: Number.isInteger(it.seq) ? it.seq : null, ...(typeof it.p === 'string' ? { p: it.p } : {}) };
         if (o.items[k].p === undefined) delete o.items[k].p;
+        delete o.items[k].v;
       });
       if (Array.isArray(x.queue)) o.queue = x.queue.filter(q => q && SX_ID.test(q.cid || '') && sxValid(q.ev)).slice(0, 2000).map(q => ({ cid: q.cid, ev: q.ev }));
       if (Array.isArray(x.devices)) o.devices = x.devices.filter(d => d && SX_ID.test(d.deviceId || '') && SX_ID.test(d.partyId || '')).slice(0, 40)
@@ -8965,29 +8985,52 @@ ${opts && opts.exec ? '' : creditSec}
       const { token, key, ...rest } = d.sync;
       return { ...d, sync: rest };
     }
+    // a file being imported (a backup, a trip file, any JSON): never a device token, a group key or a queue of uploads from it, so
+    // no file can attach this phone to a group. The shared history in it stays (read-only); the phone pairs again with a fresh code.
+    function sxImportClean(d) {
+      if (!d || typeof d !== 'object' || !d.sync || typeof d.sync !== 'object') return d;
+      const { token, key, queue, ...rest } = d.sync;
+      return { ...d, sync: rest };
+    }
+    function sxImportCleanJson(json) {
+      try { const o = JSON.parse(json); return o && typeof o === 'object' && o.sync ? JSON.stringify(sxImportClean(o)) : json; } catch (_) { return json; }
+    }
 
     // ---- names: server party ids ↔ the names on this phone ----
+    // The couples of the group with a name record, in the order the server stored their names (seq; not uploaded yet: last).
+    // Every phone sees the same order, so a name used twice gets the same "(2)" label on every phone (my own couple included).
+    function sxNamedParties(s) {
+      return Object.values(s.items).filter(it => it.k === 'party' && !it.del)
+        .sort((a, b) => (a.seq == null ? Infinity : a.seq) - (b.seq == null ? Infinity : b.seq) || (a.by < b.by ? -1 : a.by > b.by ? 1 : 0));
+    }
     function sxNames(s) {
       const out = {}, used = new Set();
-      const parties = Object.values(s.items).filter(it => it.k === 'party' && !it.del).sort((a, b) => (a.seq == null ? Infinity : a.seq) - (b.seq == null ? Infinity : b.seq));
-      if (s.partyId) { const me = s.items['p:' + s.partyId]; out[s.partyId] = (me && me.d.name.trim()) || appData.settings.me || 'אנחנו'; used.add(out[s.partyId].toLowerCase()); }
-      parties.forEach(it => {
+      sxNamedParties(s).forEach(it => {
         if (out[it.by]) return;
         let n = it.d.name.trim(), i = 2;
         while (used.has(n.toLowerCase())) n = it.d.name.trim() + ' (' + (i++) + ')';
         used.add(n.toLowerCase()); out[it.by] = n;
       });
-      s.devices.forEach(d => { if (!out[d.partyId]) out[d.partyId] = 'זוג חדש'; });
+      if (s.partyId && !out[s.partyId]) out[s.partyId] = appData.settings.me || 'אנחנו';
+      // a phone that joined and has not sent its name yet: "זוג חדש" while it is in the group. One that left without ever
+      // sending a name (❌ ביטול on the join sheet) never joined for real: it is on no list and in no balance.
+      s.devices.forEach(d => { if (!out[d.partyId] && !d.left) out[d.partyId] = SX_NEW; });
       return out;
     }
     const sxName = (s, pid) => sxNames(s)[pid] || 'זוג';
+    // party ids that can owe or be owed: every couple with a name record (also after it left), and my own
+    function sxRealParties(s) {
+      const set = new Set(sxNamedParties(s).map(it => it.by));
+      if (s.partyId) set.add(s.partyId);
+      return set;
+    }
     function sxParties(s) {   // [{ id, name, me, devices, active, lastSeen }]: the creator first, then by joining
       const names = sxNames(s), ids = [];
-      s.devices.slice().sort((a, b) => a.joinedAt - b.joinedAt).forEach(d => { if (!ids.includes(d.partyId)) ids.push(d.partyId); });
+      s.devices.slice().sort((a, b) => a.joinedAt - b.joinedAt).forEach(d => { if (names[d.partyId] && !ids.includes(d.partyId)) ids.push(d.partyId); });
       Object.keys(names).forEach(p => { if (!ids.includes(p)) ids.push(p); });
       return ids.map(id => {
         const ds = s.devices.filter(d => d.partyId === id), live = ds.filter(d => !d.left);
-        return { id, name: names[id], me: id === s.partyId, devices: live.length, active: !ds.length || live.length > 0, lastSeen: Math.max(0, ...live.map(d => d.lastSeenAt || 0)) };
+        return { id, name: names[id], me: id === s.partyId, devices: live.length, active: !ds.length || live.length > 0, lastSeen: Math.max(0, ...live.map(d => d.lastSeenAt || 0)), named: !!(s.items['p:' + id] && !s.items['p:' + id].del) };
       });
     }
     // every couple in the group is on this trip's name list ("מי נוסע?"), and the phone's owner is "me"
@@ -8996,14 +9039,19 @@ ${opts && opts.exec ? '' : creditSec}
       const mine = names[s.partyId];
       if (mine && !has(mine)) st.people.unshift(mine);
       if (mine) st.me = st.people.find(p => p.toLowerCase() === mine.toLowerCase()) || st.me;
-      sxParties(s).forEach(p => { if (!p.me && p.active && !has(p.name)) st.people.push(p.name); });
-      const others = sxParties(s).filter(p => !p.me).length;
+      sxParties(s).forEach(p => { if (!p.me && p.active && p.named && !has(p.name)) st.people.push(p.name); });   // a couple without its name yet: not a name to split with
+      // v79 before the fix: a cancelled join could leave "זוג חדש" on the list. It goes when nothing on this phone uses it.
+      const ph = SX_NEW.toLowerCase();
+      if (!Object.values(names).some(n => n.toLowerCase() === ph) && st.people.some(p => p.toLowerCase() === ph)
+        && !appData.splits.some(x => !x.sxd && String(x.person).toLowerCase() === ph) && !appData.expenses.some(e => shareParts(e).some(q => String(q.partner).toLowerCase() === ph)))
+        st.people = st.people.filter(p => p.toLowerCase() !== ph);
+      const others = sxParties(s).filter(p => !p.me && p.named).length;
       if (st.solo || st.mode === 'solo') { st.solo = false; st.mode = 'pair'; }
       if (others > 1 && st.mode !== 'group') st.mode = 'group';
     }
-    function sxPidByName(s) {
-      const m = {}, names = sxNames(s);
-      Object.keys(names).forEach(p => { m[names[p].toLowerCase()] = p; });
+    function sxPidByName(s) {   // only couples with a name record (never "זוג חדש")
+      const m = {}, names = sxNames(s), real = sxRealParties(s);
+      Object.keys(names).forEach(p => { if (real.has(p)) m[names[p].toLowerCase()] = p; });
       return m;
     }
 
@@ -9043,7 +9091,8 @@ ${opts && opts.exec ? '' : creditSec}
       : r.status === 429 ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.'
       : r.data.error === 'group_full' || r.data.error === 'party_full' ? 'הקבוצה מלאה: עד 3 זוגות, ועד 2 טלפונים לכל זוג.'
       : r.data.error === 'too_many_invites' ? 'יש כבר כמה קודים פעילים. חכו כמה דקות עד שיפוג תוקפם ונסו שוב.'
-      : r.data.error === 'group_ops_limit' ? 'הקבוצה הגיעה למספר הפריטים המרבי.'
+      : r.data.error === 'group_ops_limit' ? 'הקבוצה הגיעה למספר השינויים המרבי (5,000). מה שכבר נשלח נשמר אצל כולם, ושינויים חדשים נשארים בטלפון הזה.'
+      : r.data.error === 'party_ops_limit' ? 'הגעתם למספר השינויים המרבי שלכם בקבוצה (2,000). מה שכבר נשלח נשמר אצל כולם, ושינויים חדשים נשארים בטלפון הזה.'
       : r.status === 401 ? 'הקבוצה הסתיימה או הוסרה.'
       : 'שגיאה בשרת הסנכרון (' + r.status + '). נסו שוב מאוחר יותר.';
 
@@ -9055,12 +9104,15 @@ ${opts && opts.exec ? '' : creditSec}
       if (cur && (cur.by !== ev.by || cur.k !== ev.k)) return false;   // only the author changes an item
       if (ev.k === 'confirm') { const p = s.items[ev.d.target]; if (!p || p.k !== 'payment' || p.d.to !== ev.by) return false; }
       if (ev.k === 'flag') { const t = s.items[ev.d.target]; if (!t || (t.k !== 'expense' && t.k !== 'payment') || t.by === ev.by) return false; }
+      if (ev.k === 'unpay') { const t = s.items[ev.d.target]; if (!t || t.k !== 'payment' || t.by !== ev.by) return false; }   // only the payer asks
       if (cur && cur.p && cur.p === cid && dev === s.deviceId) { cur.seq = seq; delete cur.p; return false; }   // my own op came back
+      if (ev.k === 'payment' && ev.del && cur && !cur.del && sxPayCounts(s, cur)) return false;   // a confirmed payment goes only after the receiver agrees
       if (cur) {
         const cs = cur.seq == null ? Infinity : cur.seq;
         if (ev.at < cur.at || (ev.at === cur.at && seq <= cs)) return false;   // older: last writer wins by (at, seq)
       }
-      s.items[ev.id] = { ...ev, seq };
+      const { v, ...it } = ev;   // stored compactly: the format number only matters inside the ciphertext
+      s.items[ev.id] = { ...it, seq };
       return true;
     }
     function sxEnqueue(s, part) {
@@ -9068,21 +9120,32 @@ ${opts && opts.exec ? '' : creditSec}
       const ev = { v: 1, id: part.id, k: part.k, by: s.partyId, at: Math.max(Date.now(), cur ? cur.at + 1 : 0), d: part.d };
       if (part.del) ev.del = true;
       const cid = sxRand(16);
-      s.items[ev.id] = { ...ev, seq: null, p: cid };
+      s.items[ev.id] = { id: ev.id, k: ev.k, by: ev.by, at: ev.at, ...(ev.del ? { del: true } : {}), d: ev.d, seq: null, p: cid };
+      // only the latest state of an item is needed: a change that has not gone up yet is replaced, not sent twice
+      // (keeps the couple's use of the group's op quota low; an older op already on its way loses by (at, seq) anyway)
+      s.queue = s.queue.filter(q => q.ev.id !== ev.id);
       s.queue.push({ cid, ev });
       return ev;
     }
-    // my own shared expenses (made after pairing, with at least one couple of the group) → events; deleted ones → a delete
+    // my own shared expenses (made after pairing, with at least one couple of the group) → events; deleted ones → a delete.
+    // Returns how many changes were queued, or -1 when a new expense's sync id could not be saved on the phone: then nothing is
+    // queued (an upload whose id is not stored here would come back after a reload as a second, read-only copy).
     function sxCollect() {
       const s = appData.sync;
       if (!sxActive(s)) return 0;
       const me = s.partyId, pre = new Set(s.pre), byName = sxPidByName(s), seen = new Set();
+      const partsOf = e => e.sxm || pre.has(e.id) || isRefund(e) || !e.shared ? [] :
+        shareParts(e).map(p => ({ p, pid: byName[String(p.partner).toLowerCase()] })).filter(x => x.pid && x.pid !== me);
+      // 1) a stable sync id for every new shared expense, saved before anything about it is queued or sent
+      const fresh = appData.expenses.filter(e => !e.sx && partsOf(e).length);
+      if (fresh.length) {
+        fresh.forEach(e => { e.sx = sxUuid(); });
+        if (!persist()) { fresh.forEach(e => { delete e.sx; }); return -1; }
+      }
       let n = 0;
       appData.expenses.forEach(e => {
-        if (e.sxm || pre.has(e.id) || isRefund(e) || !e.shared) return;
-        const parts = shareParts(e).map(p => ({ p, pid: byName[String(p.partner).toLowerCase()] })).filter(x => x.pid && x.pid !== me);
-        if (!parts.length) return;
-        if (!e.sx) e.sx = sxUuid();
+        const parts = partsOf(e);
+        if (!parts.length || seen.has(e.sx)) return;   // the same sync id twice on this phone: sent once
         seen.add(e.sx);
         const sh = { [me]: r6(myAmt(e)) }, paid = [];
         parts.forEach(x => {
@@ -9100,9 +9163,24 @@ ${opts && opts.exec ? '' : creditSec}
         const cur = s.items[id];
         if (cur && cur.k === 'expense' && !cur.del && cur.by === me && !seen.has(id)) { sxEnqueue(s, { id, k: 'expense', d: cur.d, del: true }); n++; }
       });
+      // a payment of ours whose removal the receiving couple agreed to: now it really goes (it no longer counts anywhere)
+      Object.values(s.items).forEach(it => {
+        if (it.k === 'payment' && it.by === me && !it.del && it.seq != null && sxPayState(s, it) === 'gone') { sxEnqueue(s, { id: it.id, k: 'payment', d: it.d, del: true }); n++; }
+      });
       return n;
     }
     const sxConfirm = (s, it) => { const c = s.items['c:' + it.id]; return c && !c.del && c.d.pv === it.at ? c.d.ok : null; };   // true / false / null (waiting)
+    const sxUnpay = (s, it) => { const u = s.items['u:' + it.id]; return !!(u && !u.del && u.d.on); };
+    // a payment between couples: wait (not confirmed yet) · no (not received) · ok (counts) · rm (the payer asked to remove it,
+    // it still counts) · rmno (the receiver refused the removal: it counts) · gone (the receiver agreed: it no longer counts)
+    function sxPayState(s, it) {
+      const c = s.items['c:' + it.id], d = c && !c.del && c.d.pv === it.at ? c.d : null;
+      if (!d) return 'wait';
+      if (!d.ok) return 'no';
+      if (!sxUnpay(s, it)) return 'ok';
+      return d.rm === 'yes' ? 'gone' : d.rm === 'no' ? 'rmno' : 'rm';
+    }
+    const sxPayCounts = (s, it) => { const x = sxPayState(s, it); return x === 'ok' || x === 'rm' || x === 'rmno'; };
     const sxFlags = (s, id) => Object.values(s.items).filter(f => f.k === 'flag' && f.d.target === id && f.d.on && !f.del).map(f => f.by);
     // the other phones' items as read-only local copies (expenses count only my share; settlement entries for my own pairs)
     function sxMaterialize() {
@@ -9113,12 +9191,21 @@ ${opts && opts.exec ? '' : creditSec}
       const oldExp = new Map(appData.expenses.filter(e => e.sxm).map(e => [e.id, e]));
       const before = stableJson([[...oldExp.values()], appData.splits.filter(x => x.sxd)]);
       const ownIds = new Set(appData.expenses.filter(e => e.sx && !e.sxm).map(e => e.sx));
+      // an expense this phone recorded whose sync id was lost (the phone could not save it after the upload): it is linked back to
+      // that same expense by its exact content, so it never turns into a read-only copy and keeps its payment method
+      if (me) Object.values(s.items).forEach(it => {
+        if (it.k !== 'expense' || it.del || it.by !== me || ownIds.has(it.id)) return;
+        const d = it.d, e = appData.expenses.find(x => !x.sxm && !x.sx && x.shared && x.amount === d.amt && x.currency === d.cur && x.date === d.date && (x.note || x.category) === d.note);
+        if (e) { e.sx = it.id; ownIds.add(it.id); if (!s.own.includes(it.id)) s.own.push(it.id); }
+      });
+      const real = sxRealParties(s);   // a share or a payment for anyone else (a party id that never joined) is ignored
       const exps = [], sps = [];
       Object.values(s.items).sort((a, b) => a.id < b.id ? -1 : 1).forEach(it => {
         if (it.del) return;
         const d = it.d;
         if (it.k === 'expense') {
-          if (ownIds.has(it.id)) return;
+          if (ownIds.has(it.id) || !real.has(d.payer)) return;
+          if (!Object.keys(d.sh).some(q => q !== d.payer && real.has(q) && d.sh[q] > 0)) return;   // shared with no couple of the group
           const P = d.payer, mine = r6(d.sh[me] || 0);
           if (me !== P && !(mine > 0)) return;   // not ours: only in the shared balance
           const id = 'sxm-' + it.id, old = oldExp.get(id);
@@ -9128,8 +9215,8 @@ ${opts && opts.exec ? '' : creditSec}
           exps.push(e);
           const paid = new Set(d.paid || []);
           if (me !== P) { if (mine > 0 && !paid.has(me)) sps.push({ id: 'sxs-' + it.id, sx: it.id, sxd: 1, person: names[P] || 'זוג', amount: -mine, currency: d.cur, category: d.cat, note: '🔄 ' + (d.note || d.cat), date: d.date }); }
-          else Object.keys(d.sh).forEach(q => { if (q !== P && d.sh[q] > 0 && !paid.has(q)) sps.push({ id: 'sxs-' + it.id + '-' + q, sx: it.id, sxd: 1, person: names[q] || 'זוג', amount: r6(d.sh[q]), currency: d.cur, category: d.cat, note: '🔄 ' + (d.note || d.cat), date: d.date }); });
-        } else if (it.k === 'payment' && sxConfirm(s, it) === true && (d.from === me || d.to === me)) {
+          else Object.keys(d.sh).forEach(q => { if (q !== P && real.has(q) && d.sh[q] > 0 && !paid.has(q)) sps.push({ id: 'sxs-' + it.id + '-' + q, sx: it.id, sxd: 1, person: names[q] || 'זוג', amount: r6(d.sh[q]), currency: d.cur, category: d.cat, note: '🔄 ' + (d.note || d.cat), date: d.date }); });
+        } else if (it.k === 'payment' && real.has(d.from) && real.has(d.to) && sxPayCounts(s, it) && (d.from === me || d.to === me)) {
           sps.push({ id: 'sxp-' + it.id, sx: it.id, sxd: 1, person: names[d.from === me ? d.to : d.from] || 'זוג', amount: d.from === me ? d.amt : -d.amt, currency: d.cur, category: 'שונות', note: '💸 ' + (d.note || 'תשלום בינינו'), date: d.date });
         }
       });
@@ -9140,11 +9227,12 @@ ${opts && opts.exec ? '' : creditSec}
     // the shared balance, the same on every phone: who owes whom, per pair of couples and currency
     function sxBalances(s) {
       const debt = {}, add = (cur, a, b, v) => { const k = cur + '|' + a + '|' + b; debt[k] = r6((debt[k] || 0) + v); };
+      const real = sxRealParties(s);   // only couples of the group: a share for an unknown party id would be a line no one can settle
       Object.values(s.items).forEach(it => {
         if (it.del) return;
         const d = it.d;
-        if (it.k === 'expense') { const paid = new Set(d.paid || []); Object.keys(d.sh).forEach(q => { if (q !== d.payer && !paid.has(q) && d.sh[q] > 0) add(d.cur, q, d.payer, d.sh[q]); }); }
-        else if (it.k === 'payment' && sxConfirm(s, it) === true) add(d.cur, d.from, d.to, -d.amt);
+        if (it.k === 'expense') { if (!real.has(d.payer)) return; const paid = new Set(d.paid || []); Object.keys(d.sh).forEach(q => { if (q !== d.payer && real.has(q) && !paid.has(q) && d.sh[q] > 0) add(d.cur, q, d.payer, d.sh[q]); }); }
+        else if (it.k === 'payment' && real.has(d.from) && real.has(d.to) && sxPayCounts(s, it)) add(d.cur, d.from, d.to, -d.amt);
       });
       const names = sxNames(s), lines = [], pairs = new Set();
       Object.keys(debt).forEach(k => { const [cur, a, b] = k.split('|'); const [x, y] = [a, b].sort(); pairs.add(cur + '|' + x + '|' + y); });
@@ -9161,6 +9249,7 @@ ${opts && opts.exec ? '' : creditSec}
     function sxEnd(s, why) {
       if (!s) return;
       delete s.token; delete s.key; s.queue = []; s.ended = why;
+      if (appData.sync === s) shareSt = { on: false, partner: '', repaid: 'no' };   // a share chosen in the add form can't reach anyone now
       if (appData.sync === s) { sxMaterialize(); persist(); renderAll(); }
       if (why === 'removed' && sxRt.endedSaid !== s.groupId) { sxRt.endedSaid = s.groupId; notifyDialog('🔗 הקבוצה הסתיימה או הוסרה', 'הסנכרון של הקיזוזים בטיול הזה הפסיק. מה שכבר הגיע נשאר כאן לקריאה בלבד.'); }
     }
@@ -9184,17 +9273,19 @@ ${opts && opts.exec ? '' : creditSec}
       }
       return { r: { status: 200, data: {} }, changed };
     }
+    const sxOpsFull = r => r.status === 409 && (r.data.error === 'group_ops_limit' || r.data.error === 'party_ops_limit');
     async function sxPush(s) {
       while (s.queue.length) {
         const batch = s.queue.slice(0, 50);
         const ops = [];
         for (const q of batch) ops.push({ clientId: q.cid, ...(await sxEncrypt(s, q.ev)) });
         const r = await sxApi(s, 'POST', `/v1/groups/${s.groupId}/ops`, { ops });
-        if (r.status !== 200) return r;
-        const done = new Map((r.data.results || []).map(x => [x.clientId, x.seq]));
+        if (r.status !== 200 && !(sxOpsFull(r) && Array.isArray(r.data.results))) return r;
+        const done = new Map((r.data.results || []).filter(x => Number.isInteger(x.seq)).map(x => [x.clientId, x.seq]));
         s.queue = s.queue.filter(q => !done.has(q.cid));
         Object.values(s.items).forEach(it => { if (it.p && done.has(it.p)) { it.seq = done.get(it.p); delete it.p; } });
         persist();
+        if (r.status !== 200) return r;
       }
       return { status: 200, data: {} };
     }
@@ -9210,16 +9301,23 @@ ${opts && opts.exec ? '' : creditSec}
       if (!opts.manual && sxRt.backoff > Date.now()) return Promise.resolve(false);
       sxRt.busy = (async () => {
         let changed = false;
+        await null;   // never finish before sxRt.busy is set (the finally below clears it)
         try {
-          if (sxCollect()) persist();
-          let r = await sxPush(s);
-          if (r.status === 200) { const p = await sxPull(s); r = p.r; changed = p.changed; }
+          // nothing goes up unless this phone has saved it first (sync ids, the queue): never an upload the phone could forget
+          const n = sxCollect();
+          if (n < 0 || !persist()) { sxStorageFull(n < 0 || s.queue.length > 0); return false; }
+          let r = sxRt.pushHold > Date.now() && !opts.manual ? { status: 200, data: {} } : await sxPush(s);
+          let full = null;
+          if (sxOpsFull(r)) { full = r; sxRt.pushHold = Date.now() + 600000; }   // the op quota: keep receiving, try sending again later
+          else if (r.status === 200) sxRt.pushHold = 0;
+          if (r.status === 200 || full) { const p = await sxPull(s); r = p.r; changed = p.changed; }
           if (r.status === -1) return false;
           if (r.status === 401) { sxEnd(s, 'removed'); return true; }
+          if (full && r.status === 200) r = full;
           sxRt.offline = r.status === 0;
           sxRt.err = r.status === 200 || r.status === 0 ? '' : sxErrText(r);
           if (r.status === 429) sxRt.backoff = Date.now() + r.retry * 1000;
-          if (r.status === 200) {
+          if (r.status === 200 || sxOpsFull(r)) {
             s.lastOk = Date.now();
             if (s.expiresAt && sxWantExpiry() > s.expiresAt + 86400000) {   // the trip got longer: keep the data 90 days after its new end
               const x = await sxApi(s, 'PATCH', `/v1/groups/${s.groupId}`, { expiresAt: sxWantExpiry() });
@@ -9248,9 +9346,20 @@ ${opts && opts.exec ? '' : creditSec}
         if (!sxActive(s)) return;
         sxRt.inSync = true;
         let n = 0;
-        try { n = sxCollect(); if (n) persist(); } finally { sxRt.inSync = false; }
-        if (n) syncNow();
+        try { n = sxCollect(); if (n > 0 && !persist()) n = -1; } finally { sxRt.inSync = false; }
+        if (n < 0) sxStorageFull(true);
+        else if (n) syncNow();
       }, 400);
+    }
+    // the phone's storage is full: nothing was sent (it would not be remembered here); said once per session, the red banner stays
+    function sxStorageFull(pending) {
+      sxRt.err = pending ? 'הזיכרון בטלפון מלא, ולכן השינויים לא נשלחו לקבוצה. פנו מקום והם יישלחו מעצמם.' : 'הזיכרון בטלפון מלא: הקיזוז המשותף יתעדכן כשיתפנה מקום.';
+      if (document.body) showStorageBanner();
+      try { renderSyncUi(); } catch (_) {}
+      if (pending && !sxRt.fullSaid) {
+        sxRt.fullSaid = true;
+        notifyDialog('⚠️ אין מקום לשמור בטלפון', 'השינוי בקיזוז המשותף לא נשלח לזוגות האחרים, כי לא ניתן היה לשמור אותו קודם בטלפון הזה. כדי לפנות מקום: 🧳 הטיולים שלי ← הורידו כקובץ (⬇️) טיולים ישנים ומחקו אותם (🗑️). אחרי זה הוא יישלח מעצמו.');
+      }
     }
     function initSync() {
       try { if (appData.sync && sxMaterialize()) { persist(); renderAll(); } } catch (e) { console.error(e); }
@@ -9269,6 +9378,7 @@ ${opts && opts.exec ? '' : creditSec}
     }
     function sxStatus(s) {
       if (!s) return '';
+      if (s.ended === 'left') return '🚪 עזבתם את הקבוצה · לקריאה בלבד';
       if (s.ended) return '⚠️ הקבוצה הסתיימה · לקריאה בלבד';
       if (!s.token || !s.key) return '🔐 צריך לחבר את הטלפון הזה מחדש';
       if (sxRt.err) return '⚠️ ' + sxRt.err;
@@ -9376,7 +9486,9 @@ ${opts && opts.exec ? '' : creditSec}
       if (r.status === 401) { sxEnd(s, 'removed'); return; }
       if (r.status !== 201) { notifyDialog('🔗 לא ניתן ליצור קוד', sxErrText(r)); return; }
       const link = location.origin + location.pathname.replace(/[^/]*$/, '') + '#join=' + r.data.code + '.' + s.key;
-      const created = Date.now(), until = sxNum(r.data.expiresAt) ? Math.min(r.data.expiresAt, created + SYNC_INVITE_MS) : created + SYNC_INVITE_MS;
+      // counted on this phone's own clock from now (the server's expiresAt is in the server's clock: a phone whose clock is off
+      // would show the code as expired at once, or for too long)
+      const until = Date.now() + SYNC_INVITE_MS;
       const known = new Set(s.devices.map(d => d.deviceId));
       const ov = openDialog(`<h3>🔗 סנכרון קיזוזים</h3>
         <p class="sx-txt">${kind === 'device' ? 'פתחו את המצלמה בטלפון השני שלכם וסרקו את הקוד.' : 'הזוג השני פותח את המצלמה בטלפון שלו וסורק את הקוד.'}</p>
@@ -9388,7 +9500,7 @@ ${opts && opts.exec ? '' : creditSec}
         <div class="dialog-actions"><button class="primary-btn" data-act="ok">סגור</button></div>`);
       ov.querySelector('.dialog').classList.add('sx-dlg');
       const q = k => ov.querySelector(`[data-el=${k}]`);
-      let used = false;
+      let used = false, t1 = 0, t2 = 0;
       const tick = () => {
         if (!document.body.contains(ov)) { clearInterval(t1); clearInterval(t2); return; }
         const left = Math.max(0, until - Date.now());
@@ -9407,7 +9519,15 @@ ${opts && opts.exec ? '' : creditSec}
       const joined = () => {
         if (!document.body.contains(ov) || appData.sync !== s) return;
         const names = sxNames(s), fresh = s.devices.filter(d => !known.has(d.deviceId));
-        if (fresh.length && !used) {
+        // they opened the code and tapped ביטול: the code is spent and nobody joined
+        const gaveUp = fresh.length > 0 && fresh.every(d => d.left && (kind === 'device' || !names[d.partyId]));
+        if (gaveUp && used !== 'cancel') {
+          used = 'cancel';
+          q('qr').innerHTML = '<div class="sx-expired">ההצטרפות בוטלה</div>';
+          q('timer').innerHTML = '<button type="button" class="primary-btn" data-act="again">צור קוד חדש</button>';
+          q('timer').querySelector('[data-act=again]').onclick = () => { ov.remove(); sxInvite(kind); };
+          ov.querySelector('[data-act=share]').hidden = true;
+        } else if (fresh.length && !gaveUp && used !== true) {
           used = true;
           q('qr').innerHTML = '<div class="sx-expired sx-ok">✓ הקוד נוצל</div>';
           q('timer').innerHTML = '<button type="button" class="primary-btn btn-secondary" data-act="again">➕ קוד חדש לזוג נוסף</button>';
@@ -9416,7 +9536,7 @@ ${opts && opts.exec ? '' : creditSec}
         }
         const ps = sxParties(s);
         q('joined').innerHTML = `<div class="sx-jh">מחוברים עכשיו:</div>` + ps.filter(p => p.active).map(p => `<div class="sx-mem${p.me ? ' me' : ''}"><span class="sx-mn">${escapeHtml(p.name)}${p.me ? ' <small>(אתם)</small>' : ''}</span><span class="sx-seen">${fresh.some(d => d.partyId === p.id) ? '✓ הצטרפו עכשיו' : p.devices > 1 ? '2 טלפונים' : '✓'}</span></div>`).join('')
-          + (fresh.length && fresh.some(d => !Object.values(s.items).some(it => it.k === 'party' && it.by === d.partyId)) && kind === 'party' ? '<div class="sx-seen">⏳ מחכים לשם שלהם…</div>' : '');
+          + (fresh.some(d => !d.left && !Object.values(s.items).some(it => it.k === 'party' && it.by === d.partyId)) && kind === 'party' ? '<div class="sx-seen">⏳ מחכים לשם שלהם…</div>' : '');
         void names;
       };
       ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
@@ -9427,8 +9547,8 @@ ${opts && opts.exec ? '' : creditSec}
         catch (_) { notifyDialog('📤 הקישור', link); }
       };
       tick(); joined();
-      const t1 = setInterval(tick, 1000);
-      const t2 = setInterval(async () => { if (!document.body.contains(ov)) { clearInterval(t2); return; } await syncNow(); joined(); }, 4000);
+      t1 = setInterval(tick, 1000);   // also after the code expired on screen: a join just before that still shows up
+      t2 = setInterval(async () => { if (!document.body.contains(ov)) { clearInterval(t2); return; } await syncNow(); joined(); }, 4000);
       ov._sxTimers = [t1, t2];
       return ov;
     }
@@ -9609,7 +9729,7 @@ ${opts && opts.exec ? '' : creditSec}
 
     // ---- ⚖️ קיזוזים: the shared card ----
     function sxItemsList(s) {
-      return Object.values(s.items).filter(it => (it.k === 'expense' || it.k === 'payment') && !it.del)
+      return Object.values(s.items).filter(it => (it.k === 'expense' || it.k === 'payment') && !it.del && !(it.k === 'payment' && sxPayState(s, it) === 'gone'))
         .sort((a, b) => (b.d.date || '') < (a.d.date || '') ? -1 : (b.d.date || '') > (a.d.date || '') ? 1 : (b.seq == null ? Infinity : b.seq) - (a.seq == null ? Infinity : a.seq));
     }
     const SX_HOW = { bit: 'בביט', cash: 'במזומן' };
@@ -9627,8 +9747,10 @@ ${opts && opts.exec ? '' : creditSec}
       const badge = fresh.length ? `<span class="sx-badge">${fresh.length === 1 ? 'חדש אחד' : fresh.length + ' חדשים'}${from.length === 1 ? ' מ' + escapeHtml(names[from[0]] || '') : ''}</span>` : '';
       const bal = sxBalances(s);
       const balHtml = bal.length ? bal.map(l => `<div class="sx-bl${l.from === me || l.to === me ? ' mine' : ''}" data-bal="${escapeHtml(l.text)}">${escapeHtml(l.text)}</div>`).join('') : '<div class="sx-bl" data-bal="מאוזן">מאוזן ✔️ אף אחד לא חייב</div>';
-      const pend = items.filter(it => it.k === 'payment' && it.d.to === me && sxConfirm(s, it) !== true);
+      const pend = items.filter(it => it.k === 'payment' && it.d.to === me && ['wait', 'no', 'rm'].includes(sxPayState(s, it)));
       const pendHtml = pend.map(it => {
+        if (sxPayState(s, it) === 'rm') return `<div class="sx-pend"><div>🗑️ ${escapeHtml(names[it.d.from] || '')} מבקשים למחוק את התשלום שאישרתם: ${money(it.d.amt, it.d.cur)} ${SX_HOW[it.d.how]}. עד שתאשרו הוא נשאר במאזן.</div>
+          ${act ? `<div class="sx-pend-acts"><button type="button" class="chip-btn sx-ok" onclick="sxAnswerUnpay('${escapeHtml(it.id)}', true)">✅ אשרו מחיקה</button><button type="button" class="chip-btn sx-no" onclick="sxAnswerUnpay('${escapeHtml(it.id)}', false)">❗ לא, הוא התקבל</button></div>` : ''}</div>`;
         const no = sxConfirm(s, it) === false;
         return `<div class="sx-pend${no ? ' no' : ''}"><div>${no ? '❗ סימנתם שלא קיבלתם: ' : '⏳ '}${escapeHtml(names[it.d.from] || '')} רשמו: העבירו לכם ${money(it.d.amt, it.d.cur)} ${SX_HOW[it.d.how]}</div>
           ${act ? `<div class="sx-pend-acts"><button type="button" class="chip-btn sx-ok" onclick="sxConfirmPay('${escapeHtml(it.id)}', true)">✅ קיבלנו</button>${no ? '' : `<button type="button" class="chip-btn sx-no" onclick="sxConfirmPay('${escapeHtml(it.id)}', false)">❗ לא קיבלנו</button>`}</div>` : ''}</div>`;
@@ -9645,11 +9767,13 @@ ${opts && opts.exec ? '' : creditSec}
           const local = author ? appData.expenses.find(e => e.sx === it.id && !e.sxm) : null;
           if (local && act) btns = `<button class="edit-btn" data-id="${escapeHtml(local.id)}" onclick="editExpense(this.dataset.id)" aria-label="ערוך" title="עריכה">✏️</button><button class="del-btn" data-id="${escapeHtml(local.id)}" onclick="deleteExpense(this.dataset.id)" aria-label="מחק" title="מחק">🗑️</button>`;
         } else {
-          const ok = sxConfirm(s, it);
+          const ps = sxPayState(s, it);
           icon = '💸'; title = `${names[d.from] || ''} העבירו ל${names[d.to] || ''}`;
-          meta = `${SX_HOW[d.how]} • ${escapeHtml(ddmm(dateToIso(new Date(d.date))))} • ${ok === true ? '✅ התקבל' : ok === false ? '❗ לא התקבל' : '⏳ ממתין לאישור'}${d.note ? ' • ' + escapeHtml(d.note) : ''}`;
+          meta = `${SX_HOW[d.how]} • ${escapeHtml(ddmm(dateToIso(new Date(d.date))))} • ${ps === 'ok' ? '✅ התקבל' : ps === 'no' ? '❗ לא התקבל' : ps === 'rm' ? '🗑️ ממתין לאישור המחיקה' : ps === 'rmno' ? '✅ התקבל · המחיקה לא אושרה' : '⏳ ממתין לאישור'}${d.note ? ' • ' + escapeHtml(d.note) : ''}`;
           amt = money(d.amt, d.cur);
-          if (author && act) btns = `<button class="edit-btn" onclick="sxPayDialog('${escapeHtml(it.id)}')" aria-label="ערוך" title="עריכה">✏️</button><button class="del-btn" onclick="sxDeletePay('${escapeHtml(it.id)}')" aria-label="מחק" title="מחק">🗑️</button>`;
+          if (author && act && ps === 'rm') btns = '';
+          else if (author && act && ps === 'rmno') btns = `<button class="edit-btn" onclick="sxPayDialog('${escapeHtml(it.id)}')" aria-label="ערוך" title="עריכה">✏️</button>`;
+          else if (author && act) btns = `<button class="edit-btn" onclick="sxPayDialog('${escapeHtml(it.id)}')" aria-label="ערוך" title="עריכה">✏️</button><button class="del-btn" onclick="sxDeletePay('${escapeHtml(it.id)}')" aria-label="מחק" title="מחק">🗑️</button>`;
         }
         if (!author && act) btns = `<button class="edit-btn sx-flag-btn${mineFlag ? ' on' : ''}" onclick="sxFlag('${escapeHtml(it.id)}', ${!mineFlag})" aria-pressed="${mineFlag}" aria-label="${mineFlag ? 'בטל לא מסכים' : 'לא מסכים'}" title="${mineFlag ? 'בטל לא מסכים' : 'לא מסכים'}">❗</button>`;
         return `<div class="expense-item sx-item" data-sx="${escapeHtml(it.id)}"><div class="exp-icon">${icon}</div>
@@ -9726,16 +9850,34 @@ ${opts && opts.exec ? '' : creditSec}
         if (!d.note) delete d.note;
         if (ed && sxSame(ed.d, d)) { ov.remove(); return; }
         ov.remove();
+        if (ed && sxUnpay(s, ed)) sxEnqueue(s, { id: 'u:' + ed.id, k: 'unpay', d: { target: ed.id, on: false } });   // an edit replaces an earlier removal request
         sxEnqueue(s, { id: ed ? ed.id : sxUuid(), k: 'payment', d });
         sxMaterialize(); saveData(); syncNow();
         showToast(`💸 נרשם: העברתם ל${names(d.to)} ${stripLtr(money(amt, cur))}. ממתין לאישור שלהם.`);
       };
     }
+    // 🗑️ a payment we recorded: not confirmed yet (or not received) → deleted for everyone. Already confirmed by them → only a
+    // request: it stays in the balance until they agree (the payer can never take a confirmed payment out alone).
     function sxDeletePay(id) {
       const s = appData.sync, it = s && s.items[id];
-      if (!sxActive(s) || !it || it.by !== s.partyId) return;
-      confirmDialog({ title: 'מחיקת תשלום', danger: true, okLabel: 'מחק', text: `למחוק את התשלום ל${sxName(s, it.d.to)} (${stripLtr(money(it.d.amt, it.d.cur))})? הוא יימחק אצל כולם.`,
+      if (!sxActive(s) || !it || it.by !== s.partyId || it.k !== 'payment' || it.del) return;
+      const who = sxName(s, it.d.to), what = stripLtr(money(it.d.amt, it.d.cur)), ps = sxPayState(s, it);
+      if (ps === 'rm' || ps === 'rmno') return;
+      if (ps === 'ok') {
+        confirmDialog({ title: 'מחיקת תשלום שאושר', okLabel: 'בקש מחיקה', text: `${who} כבר אישרו שקיבלו את התשלום (${what}), ולכן הוא יימחק רק אחרי שגם הם יאשרו את המחיקה. עד אז הוא נשאר במאזן. לבקש מהם?`,
+          onOk: () => { sxEnqueue(s, { id: 'u:' + id, k: 'unpay', d: { target: id, on: true } }); sxMaterialize(); saveData(); syncNow(); showToast(`🗑️ נשלחה בקשה למחוק. התשלום יימחק אחרי ש${who} יאשרו.`); } });
+        return;
+      }
+      confirmDialog({ title: 'מחיקת תשלום', danger: true, okLabel: 'מחק', text: `למחוק את התשלום ל${who} (${what})? הוא יימחק אצל כולם.`,
         onOk: () => { sxEnqueue(s, { id, k: 'payment', d: it.d, del: true }); sxMaterialize(); saveData(); syncNow(); } });
+    }
+    // the receiving couple answers a removal request: agree (the payment no longer counts) or keep it (it was received)
+    function sxAnswerUnpay(id, yes) {
+      const s = appData.sync, it = s && s.items[id];
+      if (!sxActive(s) || !it || it.k !== 'payment' || it.d.to !== s.partyId || sxPayState(s, it) !== 'rm') return;
+      sxEnqueue(s, { id: 'c:' + id, k: 'confirm', d: { target: id, ok: true, pv: it.at, rm: yes ? 'yes' : 'no' } });
+      sxMaterialize(); saveData(); syncNow();
+      showToast(yes ? '🗑️ המחיקה אושרה. התשלום כבר לא במאזן.' : '✅ התשלום נשאר במאזן. הם יראו שהמחיקה לא אושרה.');
     }
     // an item from another phone (✏️ / 🗑️ in the expense list): read-only, with "❗ לא מסכים"
     function sxItemDialog(sxId) {
