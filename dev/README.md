@@ -30,7 +30,13 @@ out of plain sight; the real rule is to never commit private data.
   hotels charged / scheduled / pending, round-trip flight with one confirmation, restaurant, extras), an EUR trip,
   an upcoming trip and the savings pot.
 - Suites: `smoke` (tabs, console errors, overflow at 360/412, light/dark), `fixture` (screens, CSV, three HTML reports),
-  `data` (backup round trip, Gemini import, settings accordion), `update` (the install prompt).
+  `data` (backup round trip, Gemini import, settings accordion), `update` (the install prompt),
+  `sync` (v79 🔗 קיזוז משותף: pairing, join, merge rules, payments, offline queue, leave/401, backup without secrets,
+  three couples, a second phone, layout). `sync` runs the real yudale-sync Worker locally (Wrangler's test harness, fresh
+  local D1) from the sibling folder `../yudale-sync` (or `YUDALE_SYNC_DIR`, with its `npm install` done); without it those
+  tests report "skipped". The app uses a test server only when it runs on localhost / 127.0.0.1 (localStorage
+  `yudaleSyncServer`); everywhere else it always talks to the live server. Screenshots go to `SYNC_SHOTS_DIR`
+  (default `/mnt/user-data/outputs`).
 - `snapshots/`: expected outputs, first written from v77. A mismatch writes `<name>.actual` next to it.
   After checking that a difference is intended: `UPDATE_SNAPSHOTS=1 dev/tests/run_all.sh`.
 

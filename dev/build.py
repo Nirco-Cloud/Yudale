@@ -40,8 +40,8 @@ STAMP_RE = re.compile(r'(<span data-appver>)גרסה (\d+) · (\d{2}/\d{2}/\d{4}
 SCAN_GLOBS = ['index.html', 'user_guide_he.html', 'whatsnew.json', 'sw.js', 'manifest.webmanifest', 'CLAUDE.md', 'dev/**/*.py',
               'dev/**/*.js', 'dev/**/*.sh', 'dev/**/*.md', 'dev/**/*.json', 'dev/tests/snapshots/*']
 SKIP = {'dev/leak_hashes.json'}
-# public on purpose: the GitHub account in the site's own address
-PUBLIC_OK = ['nirco-cloud']
+# public on purpose: the GitHub account in the site's own address, and (v79) the sync server's address that every phone calls
+PUBLIC_OK = ['nirco-cloud', 'yudale-sync.nirco-mail.workers.dev']
 
 
 def fail(msg):
