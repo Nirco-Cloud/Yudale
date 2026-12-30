@@ -1444,7 +1444,7 @@
           </div>
         </div>
       </div>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 80 · 30/12/2026 · 2c5ac5</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 81 · 30/12/2026 · 5caae2</span></div>
     </div>
 
     <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
@@ -9408,7 +9408,7 @@ ${opts && opts.exec ? '' : creditSec}
       if (s.ended || !s.token || !s.key) {
         const why = s.ended === 'left' ? 'עזבתם את הקבוצה.' : s.ended ? 'הקבוצה הסתיימה או הוסרה.' : 'בטלפון הזה אין את מפתח הסנכרון (למשל אחרי שחזור מגיבוי).';
         el.innerHTML = `<div class="sx-box"><div class="nt-lbl">🔗 קיזוז משותף</div><div class="sx-mems">${mem}</div>
-          <p class="sx-txt sx-warn">${escapeHtml(why)} ${s.ended ? 'מה שכבר נרשם נשאר לקריאה בלבד.' : 'כדי לחבר אותו מחדש: בטלפון השני שלכם ⚙️ ← 👥 מי נוסע? ← 📱 הוסף טלפון שני שלנו, וסרקו את הקוד.'}</p>${s.ended ? '' : scan}${priv}</div>`;
+          <p class="sx-txt sx-warn">${escapeHtml(why)} ${s.ended ? 'מה שכבר נרשם נשאר לקריאה בלבד.' : 'כדי לחבר אותו מחדש: בטלפון השני שלכם ⚙️ ← 👥 מי נוסע? ← 📱 הוסף טלפון שני שלנו, וסרקו את הקוד.'}</p>${s.ended ? '<button type="button" class="primary-btn sx-btn" data-act="sx-restart" onclick="sxRestart()">🔗 התחל קיזוז משותף חדש</button>' : scan}${priv}</div>`;
         return;
       }
       const mineDev = ps.find(p => p.me), full = ps.filter(p => p.active).length >= 3;
@@ -9449,22 +9449,50 @@ ${opts && opts.exec ? '' : creditSec}
     }
     async function sxCreateGroup(name) {
       if (!sxCryptoOk()) { notifyDialog('🔗 קיזוז משותף', 'הדפדפן הזה לא תומך בהצפנה הנדרשת. פתחו את האפליקציה בכתובת הרגילה שלה (https).'); return null; }
-      const url = syncServer(), expiresAt = sxWantExpiry();
+      const url = syncServer(), expiresAt = sxWantExpiry(), was = appData.sync || null;
       showToast('⏳ יוצר קבוצה…');
       const r = await sxApi({ url }, 'POST', '/v1/groups', { expiresAt });
       if (r.status !== 201) { notifyDialog('🔗 לא ניתן ליצור קבוצה', sxErrText(r)); return null; }
       const key = sxB64(await crypto.subtle.exportKey('raw', await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])));
+      if ((appData.sync || null) !== was || (was && !was.ended)) return null;   // the trip or its group changed meanwhile: nothing is replaced
+      const back = was ? sxDropOld() : new Set();   // v81: a new group after the old one ended: only now (the new one exists) the old history goes
       const st = appData.settings;
       if (!st.people.some(p => p.toLowerCase() === name.toLowerCase())) st.people.unshift(name);
       st.me = st.people.find(p => p.toLowerCase() === name.toLowerCase());
       const s = appData.sync = normSync({ url, groupId: r.data.groupId, deviceId: r.data.deviceId, partyId: r.data.partyId, token: r.data.deviceToken, key,
-        expiresAt: r.data.expiresAt || expiresAt, pairedAt: new Date().toISOString(), pre: appData.expenses.filter(e => !e.sxm).map(e => e.id) });
+        expiresAt: r.data.expiresAt || expiresAt, pairedAt: new Date().toISOString(), pre: appData.expenses.filter(e => !e.sxm && !back.has(e.id)).map(e => e.id) });
       sxEnqueue(s, { id: 'p:' + s.partyId, k: 'party', d: { name } });
       const R = tripRange();
       sxEnqueue(s, { id: 'trip', k: 'tripmeta', d: { name: (!st.tripNameAuto && st.tripName.trim()) || '', cur: curCode(), from: R.start || '', to: R.end || '' } });   // the name as typed (the year is added by each phone)
       sxMaterialize(); saveData();
       syncNow();
       return s;
+    }
+
+    // ---- v81: a new group in the same trip after leaving (or after the group ended) ----
+    // The old group's history goes: the other couples' read-only copies, the payments and everything else that came from it.
+    // Our own expenses that were shared there stay exactly as they are (amounts, payment, wallets) as ordinary expenses: their
+    // sync ids are cleared, and they are not "before pairing" for the new group, so they are shared again with a couple of the
+    // new group whose name they carry. Returns the ids of those expenses. Called only once the new group exists on the server.
+    function sxDropOld() {
+      const back = new Set();
+      appData.expenses = appData.expenses.filter(e => !e.sxm);
+      appData.expenses.forEach(e => { if (e.sx) { delete e.sx; back.add(e.id); } });
+      appData.splits = appData.splits.filter(x => !x.sxd);
+      appData.splits.forEach(x => { delete x.sx; });
+      delete appData.sync;
+      shareSt = { on: false, partner: '', repaid: 'no' };
+      return back;
+    }
+    function sxRestart() {
+      const s = appData.sync;
+      if (!s || !s.ended) return;
+      confirmDialog({ title: '🔗 קיזוז משותף חדש', okLabel: 'התחל',
+        text: 'הפריטים מהקבוצה הקודמת יוסרו מהטיול הזה. הוצאות שרשמתם בעצמכם נשארות כהוצאות רגילות, ואפשר לסמן אותן שוב כמשותפות.',
+        onOk: () => sxAskName(async name => {
+          if (appData.sync !== s) return;
+          if (await sxCreateGroup(name)) { renderAll(); sxInvite('party'); }
+        }) });
     }
 
     // ---- the pairing code: QR, 10-minute countdown, share as a link, who joined ----
@@ -9691,9 +9719,11 @@ ${opts && opts.exec ? '' : creditSec}
         if (ok === false) return;
         appData.settings.people = []; appData.settings.me = null; appData.settings.kinds = {};
       } else if (choice.id && !openTrip(choice.id, { quiet: true })) return;
+      // v81: this trip's earlier group ended (we left / it was removed): its history goes, our own expenses stay (see sxDropOld)
+      const back = appData.sync && appData.sync.groupId !== p.groupId ? sxDropOld() : new Set();
       const old = appData.sync && appData.sync.groupId === p.groupId ? appData.sync : null;   // the same group again (a restored phone)
       const s = normSync({ ...(old || {}), url: p.url, groupId: p.groupId, deviceId: p.deviceId, partyId: p.partyId, token: p.token, key: p.key, ended: '',
-        pairedAt: (old && old.pairedAt) || new Date().toISOString(), pre: old ? old.pre : appData.expenses.filter(e => !e.sxm).map(e => e.id), lastSeq: 0 });
+        pairedAt: (old && old.pairedAt) || new Date().toISOString(), pre: old ? old.pre : appData.expenses.filter(e => !e.sxm && !back.has(e.id)).map(e => e.id), lastSeq: 0 });
       Object.keys(peek.items).forEach(k => { if (!s.items[k] || (s.items[k].seq != null && peek.items[k].seq > s.items[k].seq)) s.items[k] = peek.items[k]; });
       s.devices = peek.devices;
       appData.sync = s;

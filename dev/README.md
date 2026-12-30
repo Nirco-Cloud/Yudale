@@ -32,7 +32,8 @@ out of plain sight; the real rule is to never commit private data.
 - Suites: `smoke` (tabs, console errors, overflow at 360/412, light/dark), `fixture` (screens, CSV, three HTML reports),
   `data` (backup round trip, Gemini import, settings accordion), `update` (the install prompt),
   `sync` (v79 🔗 קיזוז משותף: pairing, join, merge rules, payments, offline queue, leave/401, backup without secrets,
-  three couples, a second phone, layout). `sync` runs the real yudale-sync Worker locally (Wrangler's test harness, fresh
+  three couples, a second phone, layout), `sync restart` (v81 🔗 התחל קיזוז משותף חדש after leaving / removal: old items gone,
+  own expenses unchanged and shared again, cancel / offline / server error keep the history, layout). `sync` runs the real yudale-sync Worker locally (Wrangler's test harness, fresh
   local D1) from the sibling folder `../yudale-sync` (or `YUDALE_SYNC_DIR`, with its `npm install` done); without it those
   tests report "skipped". The app uses a test server only when it runs on localhost / 127.0.0.1 (localStorage
   `yudaleSyncServer`); everywhere else it always talks to the live server. Screenshots go to `SYNC_SHOTS_DIR`
