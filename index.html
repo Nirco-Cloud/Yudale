@@ -1444,7 +1444,7 @@
           </div>
         </div>
       </div>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 79 · 28/12/2026 · 9eab2f</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 80 · 30/12/2026 · 2c5ac5</span></div>
     </div>
 
     <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
@@ -8370,7 +8370,7 @@ ${opts && opts.exec ? '' : creditSec}
 
     // ---------- UI utilities ----------
     function openDialog(innerHtml) {
-      document.querySelectorAll('body > .overlay').forEach(o => o.remove());   // only one dialog at a time
+      document.querySelectorAll('body > .overlay').forEach(o => { o._why = o._why || 'replaced'; o.remove(); });   // only one dialog at a time
       const overlay = document.createElement('div');
       overlay.className = 'overlay';
       overlay.innerHTML = `<div class="dialog">${innerHtml}</div>`;
@@ -8379,7 +8379,7 @@ ${opts && opts.exec ? '' : creditSec}
       let dirty = false;
       overlay.addEventListener('input', () => { dirty = true; });
       // a tap on the dim background closes the dialog, unless something was typed in it (use ביטול or Back then)
-      overlay.addEventListener('click', e => { if (e.target === overlay && !dirty) overlay.remove(); });
+      overlay.addEventListener('click', e => { if (e.target === overlay && !dirty && !overlay.dataset.sticky) { overlay._why = 'outside'; overlay.remove(); } });   // v80: a sticky dialog (the QR) closes only by its buttons or Back
       document.body.appendChild(overlay);
       // a dialog taller than the screen gets a line above its pinned buttons, as a cue that the fields scroll
       const dlg = overlay.firstElementChild, mark = () => dlg.classList.toggle('scrolls', dlg.scrollHeight > dlg.clientHeight + 2);
@@ -8485,7 +8485,7 @@ ${opts && opts.exec ? '' : creditSec}
     window.addEventListener('popstate', () => {
       backArmed = false;
       const ov = [...document.querySelectorAll('body > .overlay')].pop();
-      if (ov) ov.remove();
+      if (ov) { ov._why = ov._why || 'back'; ov.remove(); }
       else if (suicaPanelOpen()) document.getElementById('suica-load-panel').style.display = 'none';
       else if (savingsOpen()) closeSavings();   // v75: back to the tab it was opened from
       else if (setOpen && settingsActive()) setSecOpen(null, { scroll: false });   // v77: an open settings section closes first
@@ -9499,16 +9499,35 @@ ${opts && opts.exec ? '' : creditSec}
         <div class="sx-joined" data-el="joined" aria-live="polite"></div>
         <div class="dialog-actions"><button class="primary-btn" data-act="ok">סגור</button></div>`);
       ov.querySelector('.dialog').classList.add('sx-dlg');
+      ov.dataset.sticky = '1';   // v80: a thumb on the dim edge while showing the phone must not close the code
+      // v80: keep the screen on while the code is shown (where the phone allows it)
+      let wake = null;
+      const lockOn = async () => { try { if (navigator.wakeLock && !document.hidden && document.body.contains(ov)) wake = await navigator.wakeLock.request('screen'); } catch (_) { wake = null; } };
+      const onVis = () => { if (!document.hidden && document.body.contains(ov) && !wake) lockOn(); };
+      document.addEventListener('visibilitychange', onVis);
+      lockOn();
       const q = k => ov.querySelector(`[data-el=${k}]`);
-      let used = false, t1 = 0, t2 = 0;
+      let used = false, t1 = 0, t2 = 0, closed = false;
       const tick = () => {
-        if (!document.body.contains(ov)) { clearInterval(t1); clearInterval(t2); return; }
+        if (!document.body.contains(ov)) {
+          clearInterval(t1); clearInterval(t2);
+          if (!closed) {
+            closed = true;
+            document.removeEventListener('visibilitychange', onVis);
+            try { if (wake) wake.release(); } catch (_) {}
+            wake = null;
+            // v80: say why the code screen went away, unless the user closed it on purpose
+            const why = { back: 'נלחץ חזרה', replaced: 'נפתחה הודעה אחרת', outside: 'נגיעה מחוץ לחלון' }[ov._why];
+            if (why) showToast('🔗 מסך הקוד נסגר (' + why + '). אפשר לפתוח אותו שוב מ-👥 מי נוסע?');
+          }
+          return;
+        }
         const left = Math.max(0, until - Date.now());
         if (used) return;
         if (!left) {
           q('qr').innerHTML = '<div class="sx-expired">פג תוקף</div>';
           q('timer').innerHTML = '<button type="button" class="primary-btn" data-act="again">פג תוקף · צור קוד חדש</button>';
-          q('timer').querySelector('[data-act=again]').onclick = () => { ov.remove(); sxInvite(kind); };
+          q('timer').querySelector('[data-act=again]').onclick = () => { ov._why = 'ok'; ov.remove(); sxInvite(kind); };
           ov.querySelector('[data-act=share]').hidden = true;
           clearInterval(t1);
           return;
@@ -9525,13 +9544,13 @@ ${opts && opts.exec ? '' : creditSec}
           used = 'cancel';
           q('qr').innerHTML = '<div class="sx-expired">ההצטרפות בוטלה</div>';
           q('timer').innerHTML = '<button type="button" class="primary-btn" data-act="again">צור קוד חדש</button>';
-          q('timer').querySelector('[data-act=again]').onclick = () => { ov.remove(); sxInvite(kind); };
+          q('timer').querySelector('[data-act=again]').onclick = () => { ov._why = 'ok'; ov.remove(); sxInvite(kind); };
           ov.querySelector('[data-act=share]').hidden = true;
         } else if (fresh.length && !gaveUp && used !== true) {
           used = true;
           q('qr').innerHTML = '<div class="sx-expired sx-ok">✓ הקוד נוצל</div>';
           q('timer').innerHTML = '<button type="button" class="primary-btn btn-secondary" data-act="again">➕ קוד חדש לזוג נוסף</button>';
-          q('timer').querySelector('[data-act=again]').onclick = () => { ov.remove(); sxInvite('party'); };
+          q('timer').querySelector('[data-act=again]').onclick = () => { ov._why = 'ok'; ov.remove(); sxInvite('party'); };
           ov.querySelector('[data-act=share]').hidden = true;
         }
         const ps = sxParties(s);
@@ -9539,7 +9558,7 @@ ${opts && opts.exec ? '' : creditSec}
           + (fresh.some(d => !d.left && !Object.values(s.items).some(it => it.k === 'party' && it.by === d.partyId)) && kind === 'party' ? '<div class="sx-seen">⏳ מחכים לשם שלהם…</div>' : '');
         void names;
       };
-      ov.querySelector('[data-act=ok]').onclick = () => ov.remove();
+      ov.querySelector('[data-act=ok]').onclick = () => { ov._why = 'ok'; ov.remove(); };
       ov.querySelector('[data-act=share]').onclick = async () => {
         const text = 'קיזוז משותף ביודל\'ה: פתחו את הקישור בטלפון כדי להתחבר (בתוקף 10 דקות, חד-פעמי)';
         try { if (navigator.share) { await navigator.share({ title: 'יודל\'ה · קיזוז משותף', text, url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -9548,7 +9567,7 @@ ${opts && opts.exec ? '' : creditSec}
       };
       tick(); joined();
       t1 = setInterval(tick, 1000);   // also after the code expired on screen: a join just before that still shows up
-      t2 = setInterval(async () => { if (!document.body.contains(ov)) { clearInterval(t2); return; } await syncNow(); joined(); }, 4000);
+      t2 = setInterval(async () => { if (!document.body.contains(ov)) { clearInterval(t2); tick(); return; } await syncNow(); joined(); }, 4000);
       ov._sxTimers = [t1, t2];
       return ov;
     }
