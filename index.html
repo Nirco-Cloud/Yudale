@@ -1444,7 +1444,7 @@
           </div>
         </div>
       </div>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 82 · 30/12/2026 · f323d3</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 83 · 30/12/2026 · 45975f</span></div>
     </div>
 
     <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
@@ -1756,11 +1756,11 @@
     function makeDefault() {
       return {
         version: 4,
-        settings: { currency: 'JPY', fee: 1.0, rates: clone(DEFAULT_RATES), people: DEFAULT_PEOPLE.slice(),
+        settings: { currency: 'EUR', fee: 1.0, rates: clone(DEFAULT_RATES), people: DEFAULT_PEOPLE.slice(),   // v83: a brand-new install starts in euro
                     autoRates: true, ratesUpdated: null, ratesDate: null, ratesSource: null, lastBackup: null,
                     tripName: '', tripNameAuto: true, tripYear: null, payAuto: { ...PAY_AUTO_DEFAULT },
                     laya: false },   // a brand-new install has no LAYA card until it is switched on in Settings
-        balances: { JPY: { cash: 0, suica: 0, laya: 0 } },
+        balances: { EUR: { cash: 0, suica: 0, laya: 0 } },
         expenses: [],
         splits: [],
         hotels: clone(DEFAULT_HOTELS),
@@ -6330,7 +6330,7 @@ Rules:
       document.getElementById('conv-from').innerHTML = html;
       document.getElementById('conv-to').innerHTML = html;
       document.getElementById('conv-to').value = 'ILS';          // default target: shekels
-      document.getElementById('conv-from').value = 'JPY';        // switched to the trip currency once data is loaded (see renderConverter)
+      document.getElementById('conv-from').value = 'EUR';        // v83: euro until a trip is loaded; switched to the trip currency once data is loaded (see renderConverter)
     }
     let convFromTouched = false;
     function renderConverter() {
@@ -7789,7 +7789,7 @@ ${opts && opts.exec ? '' : creditSec}
       const paintWho = () => el('who').querySelectorAll('[data-solo]').forEach(b => b.classList.toggle('selected', MODE_OF[b.dataset.solo] === modePick));
       el('who').querySelectorAll('[data-solo]').forEach(b => b.onclick = () => { modePick = MODE_OF[b.dataset.solo]; paintWho(); });
       paintWho();
-      curSel.value = curCode();
+      curSel.value = 'EUR';   // v83: a new trip starts in euro (any currency can still be picked)
       yearIn.value = new Date().getFullYear();
       const pFrom = el('pfrom'), pTo = el('pto');
       let viaSkip = false, yearTouched = false;   // v71: "דלג" (no backup) → only "שמור לרשימה" at the end, unless a backup is made
