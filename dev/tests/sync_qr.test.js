@@ -28,6 +28,9 @@ module.exports = {
         for (const [x, y] of [[4, 6], [4, box.y + box.height + 8], [408, 400]]) await A.page.mouse.click(x, y);
         await A.page.waitForTimeout(9000);   // two sync polls
         assert.ok(await qrOpen(A), 'QR still open after outside taps and sync rounds');
+        // v82: in a brand-new group this phone's own device must not count as the one who used the code
+        assert.ok(await A.page.evaluate(() => !!document.querySelector('body > .overlay .sx-qr svg')), 'the code itself is still shown (not "הקוד נוצל")');
+        assert.ok(!(await A.page.evaluate(() => /הקוד נוצל/.test(document.querySelector('body > .overlay').textContent))), 'no "used" text before anyone joined');
         await A.page.click('body > .overlay [data-act=ok]');
         await A.page.waitForTimeout(1200);
         assert.ok(!(await qrOpen(A)), 'closed by סגור');

@@ -1444,7 +1444,7 @@
           </div>
         </div>
       </div>
-      <div class="app-version" id="app-version"><span data-appver>גרסה 81 · 30/12/2026 · 5caae2</span></div>
+      <div class="app-version" id="app-version"><span data-appver>גרסה 82 · 30/12/2026 · f323d3</span></div>
     </div>
 
     <div id="screen-savings" class="screen"><div id="savings-root"></div></div>
@@ -9565,7 +9565,7 @@ ${opts && opts.exec ? '' : creditSec}
       };
       const joined = () => {
         if (!document.body.contains(ov) || appData.sync !== s) return;
-        const names = sxNames(s), fresh = s.devices.filter(d => !known.has(d.deviceId));
+        const names = sxNames(s), fresh = s.devices.filter(d => !known.has(d.deviceId) && d.deviceId !== s.deviceId && (kind === 'device' ? d.partyId === s.partyId : d.partyId !== s.partyId));   // v82: never this phone or our own couple (a brand-new group lists this phone only after its first sync)
         // they opened the code and tapped ביטול: the code is spent and nobody joined
         const gaveUp = fresh.length > 0 && fresh.every(d => d.left && (kind === 'device' || !names[d.partyId]));
         if (gaveUp && used !== 'cancel') {
